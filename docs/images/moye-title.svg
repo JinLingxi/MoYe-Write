@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 218" role="img" aria-labelledby="t d">
+<title id="t">墨页 MoYe-Write</title>
+<desc id="d">为数学写作者设计的 Markdown 编辑器。右侧点阵用十五个实心点演示从一加到五。</desc>
+<defs><pattern id="ruling" width="24" height="24" patternUnits="userSpaceOnUse" x="9" y="8"><path d="M24 0H0V24" fill="none" stroke="#dfd8e3" stroke-width="1"/></pattern></defs>
+<rect width="1080" height="218" rx="12" fill="#f3efe9"/>
+<path d="M678 0H1068Q1080 0 1080 12V206Q1080 218 1068 218H644Z" fill="#eae4ee"/>
+<path d="M678 0H1068Q1080 0 1080 12V206Q1080 218 1068 218H644Z" fill="url(#ruling)"/>
+<path d="M30 26V192" stroke="#795b99" stroke-width="3"/>
+<text x="61" y="62" fill="#57465e" font-family="ui-monospace,monospace" font-size="20" letter-spacing="1.2">MoYe-Write</text>
+<text x="54" y="167" fill="#282131" font-family="'Noto Serif CJK SC','Songti SC','SimSun',serif" font-size="103" font-weight="700">墨页</text>
+<text x="290" y="158" fill="#564962" font-family="'Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="28">数学写作编辑器</text>
+<circle cx="837" cy="56" r="6.2" fill="#59428b"/>
+<circle cx="861" cy="56" r="5.8" fill="none" stroke="#a99bba" stroke-width="1.7"/>
+<circle cx="885" cy="56" r="5.8" fill="none" stroke="#a99bba" stroke-width="1.7"/>
+<circle cx="909" cy="56" r="5.8" fill="none" stroke="#a99bba" stroke-width="1.7"/>
+<circle cx="933" cy="56" r="5.8" fill="none" stroke="#a99bba" stroke-width="1.7"/>
+<circle cx="957" cy="56" r="5.8" fill="none" stroke="#a99bba" stroke-width="1.7"/>
+<circle cx="837" cy="80" r="6.2" fill="#59428b"/>
+<circle cx="861" cy="80" r="6.2" fill="#59428b"/>
+<circle cx="885" cy="80" r="5.8" fill="none" stroke="#a99bba" stroke-width="1.7"/>
+<circle cx="909" cy="80" r="5.8" fill="none" stroke="#a99bba" stroke-width="1.7"/>
+<circle cx="933" cy="80" r="5.8" fill="none" stroke="#a99bba" stroke-width="1.7"/>
+<circle cx="957" cy="80" r="5.8" fill="none" stroke="#a99bba" stroke-width="1.7"/>
+<circle cx="837" cy="104" r="6.2" fill="#59428b"/>
+<circle cx="861" cy="104" r="6.2" fill="#59428b"/>
+<circle cx="885" cy="104" r="6.2" fill="#59428b"/>
+<circle cx="909" cy="104" r="5.8" fill="none" stroke="#a99bba" stroke-width="1.7"/>
+<circle cx="933" cy="104" r="5.8" fill="none" stroke="#a99bba" stroke-width="1.7"/>
+<circle cx="957" cy="104" r="5.8" fill="none" stroke="#a99bba" stroke-width="1.7"/>
+<circle cx="837" cy="128" r="6.2" fill="#59428b"/>
+<circle cx="861" cy="128" r="6.2" fill="#59428b"/>
+<circle cx="885" cy="128" r="6.2" fill="#59428b"/>
+<circle cx="909" cy="128" r="6.2" fill="#59428b"/>
+<circle cx="933" cy="128" r="5.8" fill="none" stroke="#a99bba" stroke-width="1.7"/>
+<circle cx="957" cy="128" r="5.8" fill="none" stroke="#a99bba" stroke-width="1.7"/>
+<circle cx="837" cy="152" r="6.2" fill="#59428b"/>
+<circle cx="861" cy="152" r="6.2" fill="#59428b"/>
+<circle cx="885" cy="152" r="6.2" fill="#59428b"/>
+<circle cx="909" cy="152" r="6.2" fill="#59428b"/>
+<circle cx="933" cy="152" r="6.2" fill="#59428b"/>
+<circle cx="957" cy="152" r="5.8" fill="none" stroke="#a99bba" stroke-width="1.7"/>
+<text x="897" y="189" text-anchor="middle" font-family="Georgia,serif" font-size="21" fill="#574366">1 + 2 + 3 + 4 + 5 = 15</text>
+</svg>

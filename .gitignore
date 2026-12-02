@@ -1,3 +1,7 @@
 /dist/server/
 /dist/.openai/
 /out/
+
+/desktop/build/
+/desktop/bundle.bin
+/desktop/bundle-build.h
