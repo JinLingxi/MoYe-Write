@@ -1,10 +1,8 @@
-<h1 align="center"><img src="docs/images/moye-title.svg" alt="墨页 MoYe-Write · 数学写作编辑器" width="100%"></h1>
+<h1 align="center"><img src="docs/images/moye-cover.png" alt="墨页 MoYe-Write，支持 LaTeX 公式预览和知乎、微信公众号、B 站图文排版" width="100%"></h1>
 
 <p align="center"><strong>用 Markdown 和 LaTeX 写一篇讲解，分别排版到公众号、知乎和 B 站图文。</strong></p>
 
 <p align="center"><a href="docs/windows.md">Windows 使用指南</a>　·　<a href="docs/deploy.md">部署网页版</a>　·　<a href="docs/writing.md">写作手册</a>　·　<a href="docs/internals.md">项目结构</a></p>
-
-[![墨页编辑器实拍。左侧是文稿和大纲，中间编辑 Markdown 与 LaTeX，右侧即时预览求和公式、代码块和参考链接。](docs/images/editor-workspace.webp)](docs/images/editor-workspace.webp)
 
 ## 在 Windows 上直接写
 
@@ -23,6 +21,8 @@ npm run dev
 ```
 
 打开 [本地编辑器](http://127.0.0.1:4173)，选中《把数学写清楚》。在文末另起一行，输入 `当 $\Delta=0$ 时，方程有一个二重实根。`，右侧就会排出判别式 **Δ = 0**。切换预览平台，点对应的复制按钮，就能把排好的正文粘贴到创作后台。
+
+[![墨页编辑器实拍。左侧是文稿和大纲，中间编辑 Markdown 与 LaTeX，右侧即时预览求和公式、代码块和参考链接。](docs/images/editor-workspace.webp)](docs/images/editor-workspace.webp)
 
 ## 三种发布格式
 
