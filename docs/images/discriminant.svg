@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 284" role="img" aria-labelledby="title desc">
+  <title id="title">墨页 · 一行判别式的两种写法</title>
+  <desc id="desc">左边是内置范文的 Markdown 表格行，右边是知乎复制格式里的两列表格。LaTeX 的 Delta 转成可选中的数学符号 Δ。</desc>
+  <rect width="960" height="284" rx="18" fill="#f7f3ed"/>
+  <g font-family="system-ui, 'PingFang SC', 'Microsoft YaHei', sans-serif" fill="#282439">
+    <rect x="42" y="34" width="6" height="27" rx="3" fill="#7a56ab"/>
+    <text x="63" y="56" font-size="22" font-weight="650">把数学写清楚</text>
+    <path d="M42 84H918" stroke="#d7cec3"/>
+    <text x="44" y="131" fill="#69587d" font-size="21">Markdown 原稿</text>
+    <text x="518" y="131" fill="#69587d" font-size="21">复制到知乎</text>
+    <rect x="42" y="153" width="412" height="90" rx="6" fill="#fffdf9"/>
+    <text x="61" y="207" font-size="20" font-family="ui-monospace, 'Noto Sans Mono CJK SC', monospace">| $\Delta&gt;0$ | 两个不同的实根 |</text>
+    <rect x="516" y="153" width="400" height="90" rx="5" fill="#fffdf9" stroke="#d7cec3"/>
+    <path d="M517 197H915 M664 154V242" fill="none" stroke="#d7cec3"/>
+    <g font-size="20">
+      <text x="535" y="183" font-weight="600">判别式</text>
+      <text x="683" y="183" font-weight="600">实数根</text>
+      <text x="535" y="227">Δ &gt; 0</text>
+      <text x="683" y="227">两个不同的实根</text>
+    </g>
+  </g>
+</svg>
