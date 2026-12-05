@@ -5,6 +5,8 @@ import { getTheme, prepareCustomTheme, sansFont, styleCodeBlocks } from "./theme
 import { attachListStyles, listLabelText, listStyleSyntax, styleList } from "./list-styles.js";
 import { rasterizeSVG, readURL } from "./local.js";
 
+import { styleArticlePreset, readableAccent } from "./mdnice.js";
+
 export { escapeHTML, getTheme };
 export { codeThemes, themes } from "./themes.js";
 
@@ -341,7 +343,7 @@ function setStyles(node, style) {
 
 function styleSection(section, theme, platform, settings) {
   const isWeChat = platform === "wechat";
-  const accent = isWeChat ? theme.accent : platform === "bilibili" ? "#08799b" : zhihuAccent;
+  const accent = isWeChat ? (settings.accent && !theme.design ? readableAccent(theme.accent) : theme.accent) : platform === "bilibili" ? "#08799b" : zhihuAccent;
   const ink = isWeChat ? theme.ink : "#25282e";
   const soft = isWeChat ? tint(accent, .945) : "#f4f5f6";
   const line = isWeChat ? tint(accent, .81) : "#e3e5e7";
@@ -844,7 +846,10 @@ export function buildArticle(parsed, settings, platform, output = "preview", ima
     [name, el.style.getPropertyValue(name), el.style.getPropertyPriority(name)])]]);
   const theme = getTheme(settings);
   styleSection(section, theme, platform, settings);
-  if (platform === "wechat") prepareCustomTheme(section, theme.css);
+  if (platform === "wechat") {
+    styleArticlePreset(section, theme);
+    prepareCustomTheme(section, theme.css);
+  }
   for (const [element, styles] of inlineStyles) {
     for (const [name, value, priority] of styles) element.style.setProperty(name, value, priority);
   }

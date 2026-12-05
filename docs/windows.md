@@ -1,21 +1,21 @@
 # 在 Windows 上使用墨页
 
-本页对应 **v1.0.0 · Windows x64**。下载 EXE 后直接运行，无需解压源码或安装 Node.js。
+本页对应 **v1.1.0 · Windows x64**。下载 EXE 后直接运行，无需解压源码或安装 Node.js。
 
 ## 下载并核对
 
-1. 打开 [JinLingxi/MoYe-Write 的 Releases](https://github.com/JinLingxi/MoYe-Write/releases)，选择需要的版本。在 **Assets** 里找 `Moye-Windows-x64-v1.0.0.exe`。如果页面只有 Source code，说明这一版的 EXE 尚未上传，请使用发布者提供的对应附件。
+1. 打开 [JinLingxi/MoYe-Write 的 Releases](https://github.com/JinLingxi/MoYe-Write/releases)，选择需要的版本。在 **Assets** 里找 `Moye-Windows-x64-v1.1.0.exe`。如果页面只有 Source code，说明这一版的 EXE 尚未上传，请使用发布者提供的对应附件。
 2. 将文件保存到方便保留的位置，例如「下载」文件夹。在文件资源管理器中打开这个文件夹，在地址栏输入 `powershell` 并回车。
 3. 运行下面的命令，将结果与下方整串字符比对。字母大小写不影响比对。哈希一致说明文件与本次发行文件相同。
 
 ```powershell
-(Get-FileHash -Algorithm SHA256 -LiteralPath ".\Moye-Windows-x64-v1.0.0.exe").Hash
+(Get-FileHash -Algorithm SHA256 -LiteralPath ".\Moye-Windows-x64-v1.1.0.exe").Hash
 ```
 
-**v1.0.0 官方发布附件的 SHA-256**
+**v1.1.0 官方发布附件的 SHA-256**
 
 ```text
-bb514ab742b44d1d99e3efda223701dcdd146aac0bb72884bfe97de84618959b
+71b189585f23200c0cbfc4d79d918090b6fed141f145e5f0ec27c850bc41612f
 ```
 
 ## 第一次启动
@@ -49,6 +49,6 @@ bb514ab742b44d1d99e3efda223701dcdd146aac0bb72884bfe97de84618959b
 
 ## 哪些功能需要联网？
 
-普通 Markdown 编辑、LaTeX 排版和本地文稿管理使用随 EXE 打包的资源。打开平台后台、加载外部图片等操作依赖网络。**截图公式识别请使用联网网页版**，v1.0.0 桌面版的资源策略限制外部模型下载。手工输入 LaTeX、Tab 补全和公式模板均可在桌面版使用。
+普通 Markdown 编辑、LaTeX 排版和本地文稿管理使用随 EXE 打包的资源。打开平台后台、加载外部图片等操作依赖网络。**截图公式识别请使用联网网页版**，v1.1.0 桌面版的资源策略限制外部模型下载。手工输入 LaTeX、Tab 补全和公式模板均可在桌面版使用。
 
 [返回首页](../README.md) · [写作手册](writing.md)

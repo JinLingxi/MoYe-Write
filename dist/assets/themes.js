@@ -1,6 +1,9 @@
 import { safeDeclaration } from "./syntax.js";
 
+import { articlePresets } from "./mdnice.js";
+
 export const themes = {
+  ...articlePresets,
   wisteria: { name: "紫藤", group: "clear", accent: "#7950b4", ink: "#282237", paper: "#fffdfa", heading: "bar" },
   pine: { name: "松针", group: "clear", accent: "#27745d", ink: "#263730", paper: "#fcfefa", heading: "wash" },
   tide: { name: "海盐", group: "clear", accent: "#315ca8", ink: "#26344a", paper: "#fdfdff", heading: "underline" },
@@ -49,7 +52,7 @@ export function getTheme(settings) {
   return {
     ...base,
     name: custom?.name || base.name,
-    accent: settings.accent || base.accent,
+    accent: /^#[0-9a-f]{6}$/i.test(settings.accent) ? settings.accent.toLowerCase() : base.accent,
     font: settings.font === "serif" || (!settings.font && base.font) ? serifFont : sansFont,
     size: settings.fontSize || 16,
     spacing: settings.lineHeight || 1.82,
@@ -149,8 +152,13 @@ export function prepareCustomTheme(section, rules) {
     prefix.className = "prefix";
     suffix.className = "suffix";
     content.className = "content";
-    content.append(...node.childNodes);
-    node.append(prefix, content, suffix);
+    if (node.querySelector(":scope > .content")) {
+      node.prepend(prefix);
+      node.append(suffix);
+    } else {
+      content.append(...node.childNodes);
+      node.append(prefix, content, suffix);
+    }
   }
   for (const rule of sheet.cssRules) {
     if (!rule.selectorText || !rule.style) continue;

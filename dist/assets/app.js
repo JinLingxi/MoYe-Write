@@ -8,7 +8,7 @@ import { syncDrafts } from "./cloud.js";
 import { codeThemes, bilibiliFormulaImages, buildArticle, escapeHTML, getTheme, imageAt, listAt, mathIsReady, parseDraft, publishIssues, svgForTex, tableAt, themes } from "./render.js";
 import { lineRange, listFormatting, listKeyEdit, listStyleAnchor } from "./structure.js";
 import { listStyles } from "./list-styles.js";
-import { themeGroups } from "./themes.js";
+import { showGallery, articleColors } from "./gallery.js";
 import { formulaRecognitionPanel } from "./formula-recognition.js";
 import { tableEditor } from "./table-editor.js";
 import { diskFileChanged, markdownFile, openDiskDocument, saveDiskDocument } from "./disk.js";
@@ -644,11 +644,6 @@ function renderSettings() {
   $$("[data-platform]").forEach((button) => {
     button.setAttribute("aria-pressed", String(button.dataset.platform === platform));
   });
-  for (const item of $$("#theme-menu [data-theme]")) {
-    const active = item.dataset.theme === theme;
-    item.querySelector(".choice-check").hidden = !active;
-    item.setAttribute("aria-pressed", String(active));
-  }
   for (const item of $("#codetheme-menu").children) item.setAttribute("aria-pressed", String(item.dataset.theme === state.settings.codeTheme));
   $("#codetheme-button").title = "代码主题 · " + (codeThemes[state.settings.codeTheme]?.name || "墨夜");
   $("#cloud-state").hidden = !state.settings.cloud;
@@ -686,7 +681,7 @@ function togglePopover(button, menu) {
   openPopover = { button, menu };
   menu.hidden = false;
   button.setAttribute("aria-expanded", "true");
-  if (menu.matches(".theme-menu, .command-menu, .format-toolbar .popover")) {
+  if (menu.matches(".command-menu, .format-toolbar .popover")) {
     menu.style.marginLeft = "";
     const bounds = menu.getBoundingClientRect();
     const left = Math.max(8, Math.min(bounds.left, innerWidth - bounds.width - 8));
@@ -882,6 +877,7 @@ function customizeTheme(importNew = false) {
   size.value = String(current.size);
   const spacing = makeElement("select");
   spacing.append(selectOption(1.6, "紧凑"), selectOption(1.82, "标准"), selectOption(2, "宽松"));
+  if (![1.6, 1.82, 2].includes(current.spacing)) spacing.append(selectOption(current.spacing, "主题默认"));
   spacing.value = String(current.spacing);
   const font = makeElement("select");
   font.append(selectOption("", "主题默认"), selectOption("sans", "非衬线字体"), selectOption("serif", "衬线字体"));
@@ -923,7 +919,14 @@ function customizeTheme(importNew = false) {
     font.value = "";
     css.value = "";
   });
-  const fields = [options, field("自定义 CSS", css), field("保存为主题", title), importCSS, importButton, reset];
+  const original = (themes[saved?.base || state.settings.theme] || themes.wisteria).accent;
+  const swatches = articleColors(palettes, original, color.value, hex => { color.value = hex; });
+  function updateSwatches() {
+    for (const b of swatches.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.value === color.value));
+  }
+  reset.addEventListener("click", updateSwatches);
+  color.addEventListener("input", updateSwatches);
+  const fields = [options, swatches, field("自定义 CSS", css), field("保存为主题", title), importCSS, importButton, reset];
   if (saved && !importNew) {
     const remove = makeElement("button", "plain-button reset-button", "删除自定义主题");
     remove.type = "button";
@@ -931,7 +934,6 @@ function customizeTheme(importNew = false) {
       dialog.close();
       changeSettings({ customThemes: state.settings.customThemes.filter((item) => item.id !== saved.id),
         theme: saved.base, themeCSS: "", accent: "", font: "" });
-      renderThemeMenu();
     });
     fields.push(remove);
   }
@@ -945,7 +947,6 @@ function customizeTheme(importNew = false) {
       patch.theme = record.id;
     }
     changeSettings(patch);
-    renderThemeMenu();
   }, false, true);
   if (importNew) importCSS.click();
 }
@@ -1895,7 +1896,6 @@ async function importFiles(files) {
   if (docs.length) {
     renderFolders();
     addDrafts(docs);
-    renderThemeMenu();
   }
   const failed = results.filter((outcome) => outcome.status === "rejected").length;
   if (failed || wordWarnings) {
@@ -1907,53 +1907,20 @@ async function importFiles(files) {
   } else if (docs.length) toast("已导入 " + docs.length + " 篇文稿", "可以继续编辑或复制排版。");
 }
 
-function renderThemeMenu() {
-  const menu = $("#theme-menu");
-  const add = makeElement("button", "theme-import", "导入 CSS / JSON");
-  add.type = "button";
-  add.addEventListener("click", () => customizeTheme(true));
-  menu.replaceChildren(add);
-  const choices = [...Object.entries(themes), ...state.settings.customThemes.map((item) => [item.id, item])];
-  function themeButton(key, theme) {
-    const base = themes[theme.base] ?? theme;
-    const choice = makeElement("button");
-    choice.type = "button";
-    choice.dataset.theme = key;
-    choice.setAttribute("aria-label", theme.name);
-    choice.title = theme.name;
-    const sample = makeElement("span", "theme-swatch", "文");
-    sample.setAttribute("aria-hidden", "true");
-    sample.dataset.heading = base.heading;
-    sample.classList.toggle("is-serif", (theme.font || base.font) === "serif");
-    sample.style.setProperty("--theme-swatch-color", theme.accent || base.accent);
-    sample.style.setProperty("--theme-swatch-paper", base.paper);
-    const check = makeElement("span", "choice-check");
-    check.innerHTML = icon("check");
-    check.hidden = key !== state.settings.theme;
-    choice.append(sample, makeElement("span", "theme-choice-name", theme.name), check);
-    choice.addEventListener("click", () => {
-      closePopover();
-      const selected = state.settings.customThemes.find((item) => item.id === key);
-      changeSettings({ theme: key, accent: selected?.accent ?? "", themeCSS: "", font: selected?.font ?? "",
-        fontSize: selected?.fontSize ?? defaults.fontSize, lineHeight: selected?.lineHeight ?? defaults.lineHeight });
-      $("#theme-button").focus({ preventScroll: true });
-    });
-    return choice;
-  }
-  for (const [group, label] of [...themeGroups, ["custom", "自定义"]]) {
-    const items = choices.filter(([key, theme]) => (Object.hasOwn(themes, key) ? theme.group : "custom") === group);
-    if (!items.length) continue;
-    const section = makeElement("div", "theme-group");
-    section.setAttribute("role", "group");
-    section.setAttribute("aria-label", label);
-    const heading = makeElement("div", "theme-group-label", label);
-    heading.setAttribute("aria-hidden", "true");
-    const row = makeElement("div", "theme-choices");
-    row.append(...items.map(([key, theme]) => themeButton(key, theme)));
-    section.append(heading, row);
-    menu.append(section);
-  }
+function openThemeGallery() {
+  closePopover();
+  showGallery({
+    settings: state.settings, palettes, changeSettings,
+    draft: editor.value, imageURLs,
+    saveFavorites: keys => {
+      state.settings.themeFavorites = keys;
+      settingsDirty = true;
+      saveNow();
+    },
+    importTheme: () => customizeTheme(true),
+  });
 }
+$("#theme-button").addEventListener("click", openThemeGallery);
 
 for (const [key, theme] of Object.entries(codeThemes)) {
   const button = makeElement("button", "", theme.name);
@@ -2522,13 +2489,14 @@ function showGuide() {
   for (const [title, instruction] of [
     ["开始写作", "新建文稿，或将 Markdown、Word 和图片拖入编辑区。"],
     ["输入数学公式", "用 $…$ 写行内公式，用 $$…$$ 写独立公式。开启 LaTeX 补全后，输入反斜线和命令开头，按方向键选候选，按 Tab 插入。"],
+    ["文章排版", "在「主题预设」里点星标收藏，点眼睛用当前文稿或示例试色。点「用于公众号」应用到公众号预览，点「原色」可恢复默认配色。知乎和 B 站按各自支持的格式复制。"],
     ["预览并发布", "选择公众号、知乎或 B 站预览。在「发布」中检查公式和图片，再用顶部按钮复制到对应平台。"],
   ]) {
     const step = makeElement("li");
     step.append(makeElement("strong", "", title), makeElement("p", "", instruction));
     steps.append(step);
   }
-  showDialog("墨页 · 教程", [steps, makeElement("p", "dialog-hint", "版本 1.0.0")], "新建语法示例稿", () => {
+  showDialog("墨页 · 教程", [steps, makeElement("p", "dialog-hint", "版本 1.1.0")], "新建语法示例稿", () => {
     addDrafts([makeDraft(sample)]);
   });
 }
@@ -2596,7 +2564,7 @@ function runAction(action) {
       }
       else if (state.settings.layout === "source") changeSettings({ layout: "split" });
       $("#theme-button").focus();
-      togglePopover($("#theme-button"), $("#theme-menu"));
+      openThemeGallery();
       break;
     case "appearance":
       if (mobile.matches) toggleSidebar(true);
@@ -2680,7 +2648,7 @@ function cloudDialog() {
   toggle.input.addEventListener("change", () => { $("#dialog-submit").textContent = toggle.input.checked ? "保存并同步" : "保存"; });
 }
 
-for (const menu of ["export", "heading", "theme", "formula", "code", "edit-tools", "view-tools", "publish-tools", "toolkit", "codetheme"]) {
+for (const menu of ["export", "heading", "formula", "code", "edit-tools", "view-tools", "publish-tools", "toolkit", "codetheme"]) {
   const button = $("#" + menu + "-button");
   if (button.closest(".format-toolbar")) button.addEventListener("mousedown", (event) => event.preventDefault());
   button.addEventListener("click", () => togglePopover(button, $("#" + menu + "-menu")));
@@ -2766,6 +2734,7 @@ document.addEventListener("pointerdown", (event) => {
   if (openPopover && !openPopover.menu.contains(event.target) && !openPopover.button?.contains(event.target)) closePopover();
 });
 document.addEventListener("keydown", (event) => {
+  if ($("#theme-menu").open) return;
   if (event.key === "Escape" && openPopover) {
     const button = openPopover.button;
     closePopover();
@@ -2876,7 +2845,6 @@ installInlineTools();
 $("[data-action='open-disk']").hidden = !diskOpenAvailable;
 $("[data-action='open-disk-folder']").hidden = !diskFolderAvailable;
 renderFolders();
-renderThemeMenu();
 renderSettings();
 refreshDocument(false);
 saveNow();

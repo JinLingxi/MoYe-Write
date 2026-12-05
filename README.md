@@ -1,12 +1,14 @@
-<h1 align="center"><img src="docs/images/moye-cover.png" alt="墨页 MoYe-Write，支持 LaTeX 公式预览和知乎、微信公众号、B 站图文排版" width="100%"></h1>
+<h1 align="center"><img src="docs/images/moye-cover.png" alt="墨页 MoYe-Write · 支持 LaTeX 公式预览和知乎、微信公众号、B 站图文排版" width="100%"></h1>
 
 <p align="center"><strong>用 Markdown 和 LaTeX 写一篇讲解，分别排版到公众号、知乎和 B 站图文。</strong></p>
 
-<p align="center"><a href="docs/windows.md">Windows 使用指南</a>　·　<a href="docs/deploy.md">部署网页版</a>　·　<a href="docs/writing.md">写作手册</a>　·　<a href="docs/internals.md">项目结构</a></p>
+<p align="center"><a href="https://github.com/JinLingxi/MoYe-Write/releases">Windows 下载</a>　·　<a href="docs/windows.md">Windows 使用指南</a>　·　<a href="docs/deploy.md">部署网页版</a>　·　<a href="docs/writing.md">写作手册</a>　·　<a href="docs/internals.md">项目结构</a></p>
+
+**v1.1.0 更新了公众号主题库。** 53 款主题支持分类浏览、搜索和收藏。可以用当前文稿或内置示例预览，试好颜色再应用。
 
 ## 在 Windows 上直接写
 
-从 [GitHub Releases](https://github.com/JinLingxi/MoYe-Write/releases) 的 **Assets** 下载对应版本的 x64 EXE，或使用发布者随本版提供的同名附件。v1.0.0 的文件名是 `Moye-Windows-x64-v1.0.0.exe`。双击启动，选择《把数学写清楚》，即可边写 LaTeX 边看排版。桌面版需要 WebView2 Runtime，免装 Node.js。
+从 [GitHub Releases](https://github.com/JinLingxi/MoYe-Write/releases) 的 **Assets** 下载对应版本的 x64 EXE，或使用发布者随本版提供的同名附件。v1.1.0 的文件名是 `Moye-Windows-x64-v1.1.0.exe`。双击启动，选择《把数学写清楚》，即可边写 LaTeX 边看排版。桌面版需要 WebView2 Runtime，免装 Node.js。
 
 首次启动若看到「Windows 已保护你的电脑」，可先核对文件来源和本版 SHA-256。下载、校验、首次运行、备份和更新步骤见 [Windows 使用指南](docs/windows.md)。
 
@@ -28,7 +30,7 @@ npm run dev
 
 | 平台 | 公式、表格和链接如何呈现 |
 | --- | --- |
-| **公众号** | 保留主题配色、引用和表格样式。打开「公众号外链转脚注」，参考链接会排到文末。 |
+| **公众号** | 复制带标题、引用和表格样式的正文。打开「公众号外链转脚注」，参考链接会排到文末。 |
 | **知乎** | 简单公式直接写入单元格，如 Δ > 0。遇到分式等复杂公式，单元格显示「式（1）」，完整公式排在表格下方。 |
 | **B 站图文** | 表格逐行展开，保留列名。复杂行内公式和独立公式转为 PNG，可从「发布 → 发布检查与图片包」下载补传。 |
 
@@ -50,4 +52,4 @@ npm run build:static
 
 ---
 
-**墨页 v1.0.0** · JinLingxi · [MIT 许可证](LICENSE) · [第三方组件声明](dist/assets/vendor/)
+**墨页 v1.1.0** · JinLingxi · [MIT 许可证](LICENSE) · [第三方组件声明](dist/assets/vendor/)

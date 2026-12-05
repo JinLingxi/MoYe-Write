@@ -8,7 +8,7 @@ import sys
 build = Path("build")
 manifest = b'''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
- <assemblyIdentity version="1.0.0.0" processorArchitecture="amd64" name="Moye.Editor" type="win32"/>
+ <assemblyIdentity version="1.1.0.0" processorArchitecture="amd64" name="Moye.Editor" type="win32"/>
  <description>Moye Markdown Editor</description>
  <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
   <security><requestedPrivileges><requestedExecutionLevel level="asInvoker" uiAccess="false"/></requestedPrivileges></security>
@@ -39,10 +39,10 @@ def block(key, value=b"", value_length=0, text=False, children=()):
 def version():
     strings = {
         "FileDescription": "墨页 Markdown 编辑器",
-        "FileVersion": "1.0.0",
+        "FileVersion": "1.1.0",
         "ProductName": "墨页",
-        "ProductVersion": "1.0.0",
-        "OriginalFilename": "Moye-Windows-x64-v1.0.0.exe",
+        "ProductVersion": "1.1.0",
+        "OriginalFilename": "Moye-Windows-x64-v1.1.0.exe",
         "InternalName": "Moye",
     }
     entries = [block(key, wide(value), len(wide(value)) // 2, True) for key, value in strings.items()]
@@ -50,7 +50,7 @@ def version():
     string_info = block("StringFileInfo", text=True, children=(string_table,))
     translation = block("Translation", pack("<HH", 2052, 1200), 4)
     var_info = block("VarFileInfo", children=(translation,))
-    fixed = pack("<13I", 0xFEEF04BD, 0x10000, 0x10000, 0, 0x10000, 0, 0x3F, 0, 0x40004, 1, 0, 0, 0)
+    fixed = pack("<13I", 0xFEEF04BD, 0x10000, 0x10001, 0, 0x10001, 0, 0x3F, 0, 0x40004, 1, 0, 0, 0)
     return block("VS_VERSION_INFO", fixed, len(fixed), children=(string_info, var_info))
 
 def icon_resources():
