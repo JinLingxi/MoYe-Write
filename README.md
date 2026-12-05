@@ -46,11 +46,11 @@ npm run dev
 - **B 站图文配色**　切到 B 站预览后，可直接选用主题预设，为标题、加粗文字、链接和表格列名应用主题色。粘贴后请核对后台显示的颜色。
 
 <details>
-<summary>查看文件夹、文稿图标和新版主题窗口</summary>
+<summary>查看文件夹、文档大纲和新版主题窗口</summary>
 
 <p align="center">
-  <a href="docs/images/document-folders-v1.2.png"><img src="docs/images/document-folders-v1.2.png" width="246" alt="新版文件夹侧栏，含排序菜单、文件夹、文稿和回收站"></a>
-  <a href="docs/images/document-icons-v1.2.png"><img src="docs/images/document-icons-v1.2.png" width="238" alt="文稿和文件夹可分别设置彩色线条图标"></a>
+  <a href="docs/images/document-folders-v1.2.png"><img src="docs/images/document-folders-v1.2.png" width="246" align="top" alt="新版文件夹侧栏，含排序菜单、文件夹、文稿和回收站"></a>
+  <a href="docs/images/document-outline-v1.2.png"><img src="docs/images/document-outline-v1.2.png" width="238" align="top" alt="文档大纲的圆点目录展开《把数学写清楚》，当前小节高亮，右上角可打开大纲设置"></a>
 </p>
 
 [![加宽后的主题预设窗口，左侧可见文档大纲，右上角为新版三平台复制按钮。](docs/images/theme-gallery-v1.2.png)](docs/images/theme-gallery-v1.2.png)
