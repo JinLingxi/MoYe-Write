@@ -1,7 +1,7 @@
 #include "win.h"
 #include "bundle-build.h"
 
-static const WCHAR appTitle[] = u"墨页 · Markdown 编辑器";
+static const WCHAR appTitle[] = u"墨页 MoYe · 科学写作编辑器";
 static const WCHAR className[] = u"MoyeEditorDesktop";
 static const WCHAR localHost[] = u"moye-editor.example";
 static const WCHAR localOrigin[] = u"https://moye-editor.example/";

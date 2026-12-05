@@ -13,7 +13,7 @@
 }
 
 .theme-gallery {
-  margin:auto; padding:0; width:min(1180px,96vw); height:min(850px,91dvh);
+  margin:auto; padding:0; width:min(1480px,96vw); height:min(1020px,94dvh);
   max-width:98vw; max-height:96dvh; background:var(--surface); color:var(--text);
   border:1px solid var(--line-strong); border-radius:14px; box-shadow:0 18px 80px #17112935;
   overflow:hidden; font-size:14px;
@@ -51,17 +51,17 @@
   overflow:auto; overscroll-behavior:contain; background:color-mix(in srgb,var(--text) 4%,var(--surface));
   scrollbar-gutter:stable; padding:18px 20px 26px;
 }
-.preset-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,248px),1fr)); gap:15px; }
+.preset-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr)); gap:15px; }
 .preset-card {
   min-width:0; border:1px solid var(--line-strong); background:var(--base-surface); border-radius:9px; overflow:hidden;
 }
 .preset-card:hover, .preset-card.selected { border-color:var(--accent); }
 .preset-thumb {
-  position:relative; height:180px; overflow:hidden; cursor:pointer; color-scheme:light;
+  position:relative; height:232px; overflow:hidden; cursor:pointer; color-scheme:light;
 }
 .preset-sample {
-  position:absolute; inset:0 auto auto 50%; width:166.66667%; min-height:100px;
-  padding:20px 30px 4px; transform:translateX(-50%) scale(var(--scale,.6)); transform-origin:top center; pointer-events:none;
+  position:absolute; inset:0 auto auto 50%; width:128.20513%; min-height:100px;
+  padding:20px 30px 4px; transform:translateX(-50%) scale(var(--scale,.78)); transform-origin:top center; pointer-events:none;
 }
 .preset-actions { gap:2px; border-top:1px solid var(--line); padding:8px 10px; }
 .preset-name { flex:1; font-size:14px; font-weight:600; overflow-wrap:anywhere; }

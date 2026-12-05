@@ -139,12 +139,13 @@ export async function packageDrafts(drafts, settings) {
     zip.file(path, image.blob);
     manifest.images.push({ path, name: image.name, type: image.blob.type });
   }
-  drafts.forEach(({ source, label, folder, pinned }, index) => {
+  drafts.forEach(({ source, label, meta, folder, pinned }, index) => {
     const path = "文稿-" + (index + 1) + ".md";
-    manifest.docs.push({ path, name: label, folder, ...(pinned === true ? { pinned } : {}) });
+    manifest.docs.push({ path, name: label, meta, folder, ...(pinned === true ? { pinned } : {}) });
     zip.file(path, source.replace(assetMarker, (whole, id) => paths.get(id) || whole));
   });
   if (settings) {
+    manifest.folders=settings.folders;
     manifest.customThemes = settings.customThemes;
     manifest.latexTemplates = settings.latexTemplates;
     manifest.latexFavorites = settings.latexFavorites;
@@ -188,14 +189,14 @@ export async function unpackDrafts(file) {
     replacements.set(path, localImagePrefix + id);
   }
   const drafts = [];
-  for (const { path, name, folder, pinned } of manifest.docs) {
+  for (const { path, name, meta, folder, pinned } of manifest.docs) {
     const entry = zip.file(path);
     if (!entry) throw new Error("Draft content missing");
     let source = await entry.async("string");
     source = source.replace(/images\/[a-zA-Z0-9-]+\.[a-z]+/g, (match) => replacements.get(match) || match);
-    drafts.push({ source, name, folder, pinned: pinned === true });
+    drafts.push({ source, name, meta, folder, pinned: pinned === true });
   }
-  return { drafts, customThemes: manifest.customThemes, latexTemplates: manifest.latexTemplates, latexFavorites: manifest.latexFavorites };
+  return { drafts, folders:manifest.folders, customThemes: manifest.customThemes, latexTemplates: manifest.latexTemplates, latexFavorites: manifest.latexFavorites };
 }
 
 export function getHistory(id) {

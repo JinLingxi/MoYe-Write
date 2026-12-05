@@ -53,6 +53,8 @@ export function articleColors(palettes, original, current, onChange) {
 }
 
 export function showGallery({ settings, palettes, changeSettings, saveFavorites, importTheme, draft, imageURLs }) {
+  const galleryPlatform = settings.platform === "bilibili" ? "bilibili" : "wechat";
+  const destination = galleryPlatform === "wechat" ? "公众号" : "B 站图文";
   const modal = document.querySelector("#theme-menu");
   const trigger = document.querySelector("#theme-button");
   if (modal.open) return;
@@ -103,7 +105,7 @@ export function showGallery({ settings, palettes, changeSettings, saveFavorites,
       if (target.offsetHeight)
         target.style.setProperty(
           "--scale",
-          Math.min(0.6, target.parentElement.clientHeight / target.offsetHeight),
+          Math.min(0.78, target.parentElement.clientHeight / target.offsetHeight),
         );
     }
   });
@@ -112,7 +114,7 @@ export function showGallery({ settings, palettes, changeSettings, saveFavorites,
       for (const { target, isIntersecting } of entries) {
         if (!isIntersecting || !target.isConnected || target.firstChild) continue;
         const config = options(target.dataset.key);
-        const { section } = buildArticle(cardDraft, config, "wechat");
+        const { section } = buildArticle(cardDraft, config, galleryPlatform);
         target.append(section);
         resize.observe(target);
         observer.unobserve(target);
@@ -142,7 +144,7 @@ export function showGallery({ settings, palettes, changeSettings, saveFavorites,
       fontSize,
       lineHeight,
       themeCSS,
-      platform: "wechat",
+      platform: galleryPlatform,
       themeColors: { ...settings.themeColors, [settings.theme]: settings.accent, [theme]: accent },
     });
     close();
@@ -185,20 +187,20 @@ export function showGallery({ settings, palettes, changeSettings, saveFavorites,
       const sample = element("div", "preset-sample");
       sample.inert = true;
       sample.dataset.key = key;
-      thumb.style.backgroundColor = getTheme(options(key)).paper;
+      thumb.style.backgroundColor = galleryPlatform === "bilibili" ? "#fff" : getTheme(options(key)).paper;
       thumb.append(sample);
       observer.observe(sample);
       const footer = element("div", "preset-actions");
       const name = element("strong", "preset-name", item.name);
       name.title = item.name;
       const use = button(
-        current && settings.platform === "wechat" ? "在用" : "使用",
+        current && settings.platform === galleryPlatform ? "在用" : "使用",
         () => apply(options(key)),
         "preset-use",
       );
       use.setAttribute("aria-label", "使用 " + item.name);
-      use.title = "应用到公众号排版";
-      pressed(use, current && settings.platform === "wechat");
+      use.title = "应用到" + destination;
+      pressed(use, current && settings.platform === galleryPlatform);
       footer.append(
         name,
         favoriteButton(key),
@@ -249,7 +251,7 @@ export function showGallery({ settings, palettes, changeSettings, saveFavorites,
       head.append(source);
     }
     head.append(
-      button("用于公众号", () => apply(config), "gallery-primary"),
+      button("用于" + destination, () => apply(config), "gallery-primary"),
       iconButton("close", "关闭主题预设", close),
     );
     const panel = element("div", "gallery-options");
@@ -275,7 +277,7 @@ export function showGallery({ settings, palettes, changeSettings, saveFavorites,
       active = next;
       pressed(userTab, active === user);
       pressed(demoTab, active === demo);
-      doc.replaceChildren(buildArticle(active, config, "wechat", "preview", imageURLs).section);
+      doc.replaceChildren(buildArticle(active, config, galleryPlatform, "preview", imageURLs).section);
     }
     const original = choices.get(key).accent || theme.accent;
     const custom = element("input", "gallery-color-input");

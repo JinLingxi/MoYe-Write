@@ -2,7 +2,7 @@ import { Marked, Renderer } from "./vendor/marked.mjs";
 
 import { dataImagePattern, escapeHTML, localImagePrefix, preparePublishingSyntax, publishingSyntax, sanitizeMarkup, sourceLocationAttributes } from "./syntax.js";
 import { getTheme, prepareCustomTheme, sansFont, styleCodeBlocks } from "./themes.js";
-import { attachListStyles, listLabelText, listStyleSyntax, styleList } from "./list-styles.js";
+import { attachListStyles, listLabelText, listStyleSyntax, prepareWeChatLists, styleList } from "./list-styles.js";
 import { rasterizeSVG, readURL } from "./local.js";
 
 import { styleArticlePreset, readableAccent } from "./mdnice.js";
@@ -28,6 +28,9 @@ function mathMarkup(tag, kind, token) {
 const markdown = new Marked({
   gfm: true,
   renderer: {
+    code(token) {
+      return Renderer.prototype.code.call(this, token).replace(/^<pre\b/, "<pre" + sourceLocationAttributes(token));
+    },
     image(token) {
       return Renderer.prototype.image.call(this, token).replace(/^<img\b/, "<img" + sourceLocationAttributes(token));
     },
@@ -75,7 +78,7 @@ const markdown = new Marked({
 });
 
 const headingSelector = "h1,h2,h3,h4,h5,h6";
-const locatedTypes = new Set(["displayMath", "inlineMath", "image", "publishSizedImage", "table"]);
+const locatedTypes = new Set(["displayMath", "inlineMath", "image", "publishSizedImage", "table", "code"]);
 
 function nestedTokenRange(source, raw, start, end) {
   const [head, ...lines] = raw.trimEnd().split("\n");
@@ -142,7 +145,7 @@ function markSourceLocations(source, { token, start, end }) {
       const offset = source.indexOf(tag, cursor);
       if (offset < 0 || offset + tag.length > end) return tag;
       cursor = offset + tag.length;
-      return tag.replace(/^<(img|table)(?=[\s/>])/i, "$&" + sourceLocationAttributes({
+      return tag.replace(/^<(img|table|pre)(?=[\s/>])/i, "$&" + sourceLocationAttributes({
         sourceOffset: offset, sourceEnd: cursor,
       }));
     });
@@ -301,7 +304,9 @@ function attachImages(section, urls, captions) {
     image.removeAttribute("data-asset");
     if (data) image.src = data;
     else {
-      image.replaceWith(unavailableImage(image.alt, "本机图片不可用"));
+      const placeholder = unavailableImage(image.alt, "本机图片不可用");
+      if (image.dataset.outlineOffset) placeholder.dataset.outlineOffset = image.dataset.outlineOffset;
+      image.replaceWith(placeholder);
       missing++;
     }
   }
@@ -343,10 +348,10 @@ function setStyles(node, style) {
 
 function styleSection(section, theme, platform, settings) {
   const isWeChat = platform === "wechat";
-  const accent = isWeChat ? (settings.accent && !theme.design ? readableAccent(theme.accent) : theme.accent) : platform === "bilibili" ? "#08799b" : zhihuAccent;
+  const accent = isWeChat ? (settings.accent && !theme.design ? readableAccent(theme.accent) : theme.accent) : platform === "bilibili" ? readableAccent(theme.accent) : zhihuAccent;
   const ink = isWeChat ? theme.ink : "#25282e";
-  const soft = isWeChat ? tint(accent, .945) : "#f4f5f6";
-  const line = isWeChat ? tint(accent, .81) : "#e3e5e7";
+  const soft = platform === "bilibili" ? tint(theme.accent, .90) : isWeChat ? tint(accent, .945) : "#f4f5f6";
+  const line = platform === "bilibili" ? tint(accent, .58) : isWeChat ? tint(accent, .81) : "#e3e5e7";
   const base = isWeChat ? theme.size : 16;
   const spacing = isWeChat ? theme.spacing : 1.8;
 
@@ -365,15 +370,19 @@ function styleSection(section, theme, platform, settings) {
   }
   for (const heading of section.querySelectorAll(headingSelector)) {
     const level = Number(heading.tagName.slice(1));
-    const font = [0, 2.1, 1.42, 1.2, 1.1, 1, 1][level];
+    const font = platform === "bilibili" ? (level <= 2 ? 1.125 : 1) : [0, 2.1, 1.42, 1.2, 1.1, 1, 1][level];
     setStyles(heading, {
       margin: level === 1 ? "0 0 .66em" : "1.15em 0 .58em",
       fontSize: Math.round(base * font) + "px",
       fontWeight: level <= 2 ? "750" : "700",
       lineHeight: "1.34",
       letterSpacing: level === 1 ? ".035em" : ".015em",
-      color: ink,
+      color: platform === "bilibili" ? accent : ink,
     });
+    if (platform === "bilibili") {
+      setStyles(heading, { margin: level === 1 ? "0 0 1.35em" : "1.9em 0 1.25em",
+        fontWeight: "700", letterSpacing: "normal", lineHeight: "1.55" });
+    }
     if (level === 1 && isWeChat) {
       setStyles(heading, { borderBottom: "1px solid " + line, paddingBottom: ".46em" });
     }
@@ -401,6 +410,10 @@ function styleSection(section, theme, platform, settings) {
       backgroundColor: soft,
       color: ink,
     });
+    if (platform === "bilibili") {
+      setStyles(quote, { backgroundColor:"transparent", color:"#73777d", borderLeft:"3px solid #ccc",
+        padding:"0 0 0 1em", margin:"1.45em 0" });
+    }
     if (quote.lastElementChild?.tagName === "P") quote.lastElementChild.style.marginBottom = "0";
   }
   for (const list of section.querySelectorAll("ul,ol")) {
@@ -411,7 +424,7 @@ function styleSection(section, theme, platform, settings) {
     for (const p of row.querySelectorAll(":scope > p")) p.style.margin = "0 0 .35em";
   }
   for (const b of section.querySelectorAll("strong")) {
-    setStyles(b, { fontWeight: "700", color: ink });
+    setStyles(b, { fontWeight: "700", color: platform === "bilibili" ? accent : ink });
   }
   for (const a of section.querySelectorAll("a")) {
     setStyles(a, { color: accent, textDecoration: "underline" });
@@ -598,6 +611,87 @@ function prepareZhihuTables(section) {
   }
 }
 
+// Bilibili may discard block styles on paste. Carry the palette on text
+// runs as well, preserving explicit foreground and highlight independently.
+function colorBilibili(section, theme, inlineStyles, output) {
+  const accent = readableAccent(theme.accent);
+  const highlight = tint(theme.accent, .85);
+  const explicit = new Map(inlineStyles.map(([el, props]) => [el, new Map(props)]));
+  const walker = section.ownerDocument.createTreeWalker(section, NodeFilter.SHOW_TEXT);
+  const runs = [];
+  while (walker.nextNode()) runs.push(walker.currentNode);
+  for (const text of runs) {
+    const parent = text.parentElement;
+    if (!text.data.trim() || parent.closest("pre,svg,math,[data-tex]")) continue;
+    let color, backgroundColor;
+    for (let el = parent; el && el !== section; el = el.parentElement) {
+      color ||= explicit.get(el)?.get("color");
+      backgroundColor ||= explicit.get(el)?.get("background-color");
+    }
+    if (parent.closest("h1,h2,h3,h4,h5,h6,strong,b,a,code")) color ||= accent;
+    if (parent.closest("h2,mark,code")) backgroundColor ||= highlight;
+    if (parent.closest("blockquote")) backgroundColor ||= tint(theme.accent, .90);
+    if (!color && !backgroundColor) continue;
+    const span = section.ownerDocument.createElement("span");
+    if (color) span.style.color = color;
+    if (backgroundColor) {
+      // Bilibili imports a solid highlight and draws a translucent band.
+      if (output === "clipboard") span.style.backgroundColor = backgroundColor;
+      else {
+        span.style.backgroundImage = "linear-gradient(transparent 39%, " + backgroundColor + " 92%, transparent)";
+        span.style.setProperty("-webkit-box-decoration-break","clone");
+        span.style.boxDecorationBreak = "clone";
+      }
+    }
+    text.replaceWith(span);
+    span.append(text);
+  }
+  if (output !== "clipboard") {
+    for (const el of new Set([...explicit.keys(), ...section.querySelectorAll("mark,code")])) {
+      if (!el.closest("pre") && (el.style.backgroundColor || el.matches("mark"))) el.style.backgroundColor = "transparent";
+    }
+  }
+}
+
+// Preserve prose line breaks without doubling <br> or changing code whitespace.
+function bilibiliLines(section) {
+  const walker = section.ownerDocument.createTreeWalker(section, NodeFilter.SHOW_TEXT);
+  const lines = [];
+  while (walker.nextNode()) {
+    const t = walker.currentNode;
+    if (t.data.includes("\n") && t.parentElement.closest("p") &&
+        !t.parentElement.closest("code,pre,[data-tex]")) lines.push(t);
+  }
+  for (const t of lines) {
+    const left = t.previousSibling, right = t.nextSibling;
+    let value = t.data;
+    if (!left || left.nodeName === "BR") value = value.replace(/^\s*\n/, "");
+    if (!right || right.nodeName === "BR") value = value.replace(/\n\s*$/, "");
+    const fragment = document.createDocumentFragment();
+    value.split("\n").forEach((part,i) => {
+      if (i) fragment.append(document.createElement("br"));
+      fragment.append(part);
+    });
+    t.replaceWith(fragment);
+  }
+}
+
+function bilibiliDisplayImages(section) {
+  // Match the intrinsic size of the 2x PNG imported by Bilibili.
+  // Its caption comes from alt text. Do not paste an extra caption.
+  [...section.querySelectorAll("svg[aria-label]")].forEach((svg,index) => {
+    if (!svg.parentElement.matches(".math-block")) return;
+    const width = Math.ceil(parseFloat(svg.getAttribute("width")) * 8) * 2;
+    if (Number.isFinite(width)) {
+      setStyles(svg,{width:width+"px",height:"auto",display:"block",margin:"0 auto",color:"#25282e"});
+    }
+    const caption = document.createElement("span");
+    caption.textContent = "公式 " + (index+1);
+    setStyles(caption,{display:"block",fontSize:"13px",color:"#898d93",marginTop:".5em"});
+    svg.after(caption);
+  });
+}
+
 function prepareBilibiliTables(section) {
   for (const table of [...section.querySelectorAll("table")].reverse()) {
     const rows = [...table.rows];
@@ -615,7 +709,7 @@ function prepareBilibiliTables(section) {
         if (index) paragraph.append("　·　");
         if (labeled) {
           const label = section.ownerDocument.createElement("strong");
-          label.textContent = header.cells[index].textContent.trim() + "：";
+          label.append(...header.cells[index].cloneNode(true).childNodes, "：");
           paragraph.append(label);
         }
         for (const content of cell.querySelectorAll(":scope > p, :scope > div")) content.replaceWith(...content.childNodes, section.ownerDocument.createElement("br"));
@@ -629,6 +723,7 @@ function prepareBilibiliTables(section) {
       labels.textContent = [...header.cells].map((cell) => cell.textContent.trim()).join("　·　");
       block.prepend(labels);
     }
+    if (table.dataset.outlineOffset && block.firstElementChild) block.firstElementChild.dataset.outlineOffset = table.dataset.outlineOffset;
     table.replaceWith(block);
   }
 }
@@ -650,6 +745,7 @@ export async function bilibiliFormulaImages(section) {
       image.height = height;
       setStyles(image, { maxWidth: "100%", height: "auto", verticalAlign: svg.style.verticalAlign || "middle" });
       const artwork = svg.cloneNode(true);
+      artwork.style.width = artwork.style.height = "";
       artwork.setAttribute("width", width);
       artwork.setAttribute("height", height);
       artwork.style.color = "#25282e";
@@ -827,6 +923,7 @@ export function buildArticle(parsed, settings, platform, output = "preview", ima
   const section = parsed.root.ownerDocument.createElement("section");
   section.append(parsed.root.cloneNode(true));
   for (const node of section.querySelectorAll(":not([data-tex])[data-source-offset]")) {
+    if (output === "preview") node.dataset.outlineOffset = node.dataset.sourceOffset;
     node.removeAttribute("data-source-offset");
     node.removeAttribute("data-source-end");
   }
@@ -836,6 +933,7 @@ export function buildArticle(parsed, settings, platform, output = "preview", ima
   if (platform === "wechat" && settings.externalFootnotes !== false) annotateExternalLinks(section);
   if (platform === "bilibili") {
     flattenRuby(section);
+    bilibiliLines(section);
     prepareBilibiliTables(section);
   } else if (platform === "zhihu" && output !== "file") {
     flattenRuby(section);
@@ -853,7 +951,12 @@ export function buildArticle(parsed, settings, platform, output = "preview", ima
   for (const [element, styles] of inlineStyles) {
     for (const [name, value, priority] of styles) element.style.setProperty(name, value, priority);
   }
+  if (platform === "wechat" && output === "clipboard") prepareWeChatLists(section);
   const errors = formatMath(section, platform, output);
+  if (platform === "bilibili") {
+    colorBilibili(section, theme, inlineStyles, output);
+    if (output !== "clipboard") bilibiliDisplayImages(section);
+  }
 
   if (output === "preview") {
     for (const link of section.querySelectorAll("a[href]")) {

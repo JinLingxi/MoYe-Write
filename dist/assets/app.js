@@ -103,8 +103,8 @@ function loadState() {
   }
   return {
     docs: [
-      { id: "math-example", source: welcome, name: "", fallback: "把数学写清楚" },
-      { id: "markdown-guide", source: quickstart, name: "", fallback: "Markdown 写作速查" },
+      { id: "math-example", emoji: "📖", color: "#7354ad", source: welcome, name: "", fallback: "把数学写清楚" },
+      { id: "markdown-guide", emoji: "📄", color: "#137c85", source: quickstart, name: "", fallback: "Markdown 写作速查" },
     ],
     active: "math-example",
     settings: { ...defaults },
@@ -322,16 +322,295 @@ function makeElement(tag, className, text) {
   return element;
 }
 
+const folderIcons = [..."📁📂🗂📚🎓🏫🧮🔬🌍💻🎨🎵💼📊🏷⭐"];
+const docIcons = [..."📄📃📜📝📖📕📗📘📙📔📓📒📑🔖📰🧾✏🧪📐💡"];
+const tones = [
+  "#ce365c",
+  "#dc5938",
+  "#e78323",
+  "#d6a51b",
+  "#7da538",
+  "#28915a",
+  "#139786",
+  "#149ab1",
+  "#147dc4",
+  "#4459c4",
+  "#7952b9",
+  "#ae489c",
+  "#906555",
+  "#536978",
+];
+const expanded = new Set(state.settings.expandedFolders || []);
+function ancestry(id) {
+  const path = [];
+  while (id) {
+    const folder = state.folders.find((f) => f.id === id);
+    if (!folder || path.includes(folder)) break;
+    path.unshift(folder);
+    id = folder.parent;
+  }
+  return path;
+}
+function folderPath(id) {
+  return ancestry(id)
+    .map((f) => f.name)
+    .join(" / ");
+}
+function reveal(id) {
+  for (const f of ancestry(id)) expanded.add(f.id);
+}
+function rememberTree() {
+  state.settings.expandedFolders = [...expanded];
+  settingsDirty = true;
+  saveNow();
+}
+function metadata() {
+  const i = state.settings.colorIndex || 0;
+  state.settings.colorIndex = i + 1;
+  settingsDirty = true;
+  return { color: tones[(i * 5 + 10) % tones.length], modified: Date.now(), order: -Date.now() };
+}
+function badge(item, folder) {
+  const icons = folder ? folderIcons : docIcons;
+  const mark = makeElement("span", "tree-badge");
+  mark.dataset.key = icons.includes(item.emoji) ? item.emoji : icons[0];
+  mark.innerHTML = icon("glyph" + [...folderIcons, ...docIcons].indexOf(mark.dataset.key));
+  mark.style.setProperty(
+    "--tone",
+    /^#[a-f0-9]{6}$/i.test(item.color) ? item.color : tones[item.id.charCodeAt(0) % tones.length],
+  );
+  return mark;
+}
+function iconPicker(item, folder) {
+  const value = { ...item };
+  const panel = makeElement("div", "icon-picker");
+  const sample = makeElement("div", "badge-sample");
+  const icons = makeElement("div", "pick-grid");
+  const colors = makeElement("div", "pick-grid");
+  const custom = makeElement("input");
+  custom.type = "color";
+  value.color = badge(item, folder).style.getPropertyValue("--tone");
+  value.emoji = badge(item, folder).dataset.key;
+  function paint() {
+    sample.replaceChildren(badge(value, folder));
+    custom.value = value.color;
+    icons.style.color = value.color;
+    for (const b of panel.querySelectorAll("button"))
+      b.setAttribute("aria-pressed", String(b.value === value.color || b.value === value.emoji));
+  }
+  function add(grid, key, label) {
+    const b = makeElement("button");
+    if (key === "emoji") b.innerHTML = icon("glyph" + [...folderIcons, ...docIcons].indexOf(label));
+    b.type = "button";
+    b.value = label;
+    const names = "文件夹 开卷 多层目录 书架 学位 学校 计算器 显微镜 地球 电脑 画板 音乐 公文包 图表 标签 星标 文稿 白纸 卷轴 写作 阅读 图书 已读 书签本 教材 文字书 笔记本 索引本 文集 书签 报纸 清单 铅笔 实验 尺子 灵感".split(" ");
+    b.title = key === "emoji" ? names[[...folderIcons, ...docIcons].indexOf(label)] : label;
+    b.setAttribute("aria-label", b.title);
+    if (key === "color") b.style.backgroundColor = label;
+    b.onclick = () => {
+      value[key] = label;
+      paint();
+    };
+    grid.append(b);
+  }
+  for (const emoji of folder ? folderIcons : docIcons) add(icons, "emoji", emoji);
+  for (const base of tones)
+    for (const weight of [-0.38, -0.18, 0, 0.24, 0.48]) {
+      const hex = base.replace(/[0-9a-f]{2}/g, (pair) => {
+        const n = parseInt(pair, 16);
+        return Math.round(n + weight * (weight < 0 ? n : 255 - n))
+          .toString(16)
+          .padStart(2, "0");
+      });
+      add(colors, "color", hex);
+    }
+  custom.oninput = () => {
+    value.color = custom.value;
+    paint();
+  };
+  panel.append(sample, icons, colors, field("自选颜色", custom));
+  paint();
+  return { panel, read: () => ({ emoji: value.emoji, color: value.color }) };
+}
+function treeItems() {
+  return [
+    ...state.folders.map((item) => ({ item, folder: true, parent: item.parent || "", name: item.name })),
+    ...state.docs.map((item) => ({ item, folder: false, parent: item.folder || "", name: draftTitle(item) })),
+  ];
+}
+function sortItems(items, mode = state.settings.treeSort) {
+  return items.sort(
+    (a, b) =>
+      Number(!!b.item.pinned) - Number(!!a.item.pinned) ||
+      (mode === "name"
+        ? a.name.localeCompare(b.name, "zh-CN", { numeric: true })
+        : mode === "time"
+          ? (b.item.modified || 0) - (a.item.modified || 0)
+          : (a.item.order || 0) - (b.item.order || 0)),
+  );
+}
+function treeRows(query) {
+  const children = new Map();
+  for (const entry of treeItems()) {
+    const path = ancestry(entry.parent);
+    if (!path.length || path.includes(entry.item)) entry.parent = "";
+    if (!children.has(entry.parent)) children.set(entry.parent, []);
+    children.get(entry.parent).push(entry);
+  }
+  const rows = [];
+  function visit(parent, depth, matched) {
+    for (const entry of sortItems(children.get(parent) || [])) {
+      if (selectedFolder === "unfiled" && entry.folder && !query) continue;
+      const hit =
+        matched || !query || (entry.name + "\n" + (entry.item.source || "")).toLowerCase().includes(query);
+      const index = rows.length;
+      rows.push({ ...entry, depth });
+      if (entry.folder && (expanded.has(entry.item.id) || query)) visit(entry.item.id, depth + 1, hit);
+      if (!hit && rows.length === index + 1) rows.pop();
+    }
+  }
+  visit("", 0, false);
+  return rows;
+}
+let dragging;
+function dropZone(row, entry) {
+  if (entry) {
+    row.draggable = true;
+    row.ondragstart = (e) => {
+      dragging = entry;
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("application/x-moye-item", entry.item.id);
+    };
+    row.ondragend = () => {
+      dragging = null;
+      delete row.dataset.drop;
+    };
+  }
+  function location(e) {
+    if (!dragging || dragging.item === entry?.item) return;
+    const rect = row.getBoundingClientRect();
+    const y = (e.clientY - rect.top) / rect.height;
+    const zone = !entry || (entry.folder && y > 0.25 && y < 0.75) ? "inside" : y < 0.5 ? "before" : "after";
+    const parent = zone === "inside" ? entry?.item.id || "" : entry.parent;
+    if (dragging.folder && ancestry(parent).includes(dragging.item)) return;
+    return { parent, zone };
+  }
+  row.ondragover = (e) => {
+    const dest = location(e);
+    if (!dest) return;
+    e.preventDefault();
+    e.stopPropagation();
+    row.dataset.drop = dest.zone;
+  };
+  row.ondragleave = () => delete row.dataset.drop;
+  row.ondrop = (e) => {
+    const dest = location(e);
+    delete row.dataset.drop;
+    if (!dest) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const { parent, zone } = dest;
+    const siblings = sortItems(
+      treeItems().filter((n) => n.parent === parent && n.item !== dragging.item),
+      zone === "inside" ? "manual" : state.settings.treeSort,
+    );
+    const position =
+      zone === "inside"
+        ? siblings.length
+        : siblings.findIndex((n) => n.item === entry.item) + Number(zone === "after");
+    dragging.item[dragging.folder ? "parent" : "folder"] = parent;
+    dragging.item.modified = Date.now();
+    siblings.splice(position, 0, dragging);
+    siblings.forEach(({ item, folder }, i) => {
+      item.order = i;
+      if (folder) foldersDirty = true;
+      else changedDocs.set(item.id, item);
+    });
+    dragging = null;
+    if (zone !== "inside") state.settings.treeSort = "manual";
+    selectedFolder = parent || "all";
+    reveal(parent);
+    rememberTree();
+    renderDocumentList();
+  };
+}
+function folderRow(entry, query) {
+  const f = entry.item;
+  const row = makeElement("div", "draft-row tree-folder");
+  const toggle = makeElement("button", "draft-select");
+  toggle.title = folderPath(f.id);
+  const open = expanded.has(f.id) || !!query;
+  toggle.setAttribute("aria-expanded", String(open));
+  const glyph = badge(f, true);
+  glyph.title = "编辑文件夹图标";
+  glyph.onclick = (e) => {
+    e.stopPropagation();
+    editFolder(f);
+  };
+  const arrow = makeElement("small", "disclosure");
+  arrow.innerHTML = icon("glyph36");
+  toggle.append(glyph, makeElement("span", "", f.name), arrow);
+  row.classList.toggle("tree-selected", selectedFolder === f.id);
+  toggle.onclick = () => {
+    if (open) {
+      expanded.delete(f.id);
+      selectedFolder = f.parent || "all";
+    } else {
+      expanded.add(f.id);
+      selectedFolder = f.id;
+    }
+    rememberTree();
+    renderDocumentList();
+  };
+  const more = makeElement("button", "icon-button draft-more");
+  more.innerHTML = icon("dots");
+  more.title = f.name + "的选项";
+  more.onclick = () => openFolderMenu(f, more);
+  row.oncontextmenu = (e) => {
+    e.preventDefault();
+    more.click();
+  };
+  row.append(toggle, more);
+  return row;
+}
+function attachRow(list, row, entry) {
+  row.style.marginLeft = Math.min(entry.depth * 14, 70) + "px";
+  dropZone(row, entry);
+  list.append(row);
+}
+$("#tree-sort").onchange = (e) => {
+  state.settings.treeSort = e.target.value;
+  rememberTree();
+  renderDocumentList();
+};
+const headingInput = $("#current-title");
+headingInput.onfocus = () => headingInput.select();
+headingInput.onkeydown = (e) => {
+  if (e.isComposing) return;
+  if (e.key === "Escape") headingInput.value = draftTitle(activeDoc());
+  if (["Escape", "Enter"].includes(e.key)) headingInput.blur();
+};
+headingInput.onblur = () => {
+  const doc = activeDoc();
+  const value = headingInput.value.trim();
+  if (value && value !== draftTitle(doc)) {
+    doc.name = value;
+    doc.modified = Date.now();
+    changedDocs.set(doc.id, doc);
+    saveNow();
+  }
+  renderDocumentList();
+};
+
 function renderDocumentList() {
   const list = $("#document-list");
   const trashCount = $("#trash-count");
   trashCount.textContent = String(state.trash.length);
   trashCount.hidden = !state.trash.length;
   const query = search.value.trim().toLowerCase();
-  const docs = state.docs.filter((doc) => {
-    const inFolder = selectedFolder === "all" || (selectedFolder === "unfiled" ? !doc.folder : doc.folder === selectedFolder);
-    return inFolder && (!query || (draftTitle(doc) + "\n" + doc.source).toLowerCase().includes(query));
-  }).sort((left, right) => Number(right.pinned === true) - Number(left.pinned === true));
+  const docs = treeRows(query);
+  $("#tree-sort").value = state.settings.treeSort || "manual";
+  $("#folder-add").title = "新建文件夹 · " + (folderPath(selectedFolder) || "顶层");
   const counts = new Map([["all", state.docs.length]]);
   for (const doc of state.docs) {
     const folder = doc.folder || "unfiled";
@@ -343,15 +622,26 @@ function renderDocumentList() {
     button.querySelector(".folder-count").textContent = String(counts.get(folder) || 0);
   }
   list.replaceChildren();
-  $("#document-count").textContent = String(docs.length);
+  $("#document-count").textContent = String(docs.filter((e) => !e.folder).length);
   if (!docs.length) list.append(makeElement("p", "side-empty", query ? "没有匹配的文稿" : "这个分组暂无文稿"));
 
-  for (const doc of docs) {
+  for (const entry of docs) {
+    if (entry.folder) {
+      attachRow(list, folderRow(entry, query), entry);
+      continue;
+    }
+    const doc = entry.item;
     const selected = doc.id === state.active;
     const row = makeElement("div", "draft-row" + (selected ? " is-active" : ""));
     const button = makeElement("button", "draft-select");
     button.type = "button";
-    button.innerHTML = icon("file");
+    const badgeButton = badge(doc, false);
+    badgeButton.title = "编辑文稿图标";
+    badgeButton.onclick = (e) => {
+      e.stopPropagation();
+      renameDraft(doc);
+    };
+    button.append(badgeButton);
     button.append(makeElement("span", "", draftTitle(doc)));
     const pinned = doc.pinned === true;
     button.title = draftTitle(doc) + (pinned ? " · 已置顶" : "");
@@ -363,7 +653,12 @@ function renderDocumentList() {
       button.append(mark);
     }
     if (selected) button.setAttribute("aria-current", "true");
-    button.addEventListener("click", () => selectDocument(doc.id));
+    button.addEventListener("click", () => {
+      selectedFolder = doc.folder || "all";
+      reveal(doc.folder);
+      selectDocument(doc.id);
+      renderDocumentList();
+    });
     const more = makeElement("button", "icon-button draft-more");
     more.type = "button";
     more.dataset.draftMenu = doc.id;
@@ -376,33 +671,169 @@ function renderDocumentList() {
       openDraftMenu(doc, more);
     });
     row.append(button, more);
-    list.append(row);
+    attachRow(list, row, entry);
   }
   const title = draftTitle(activeDoc());
   $("[data-action='save-disk']").hidden = !diskSessions.has(state.active);
-  $("#current-title").textContent = title;
+  if (document.activeElement !== headingInput) headingInput.value = title;
   $("#current-title").title = title;
-  document.title = title + " · 墨页";
+  document.title = title + " · 墨页 MoYe";
 }
 
-function renderOutline() {
-  const outline = $("#outline");
-  outline.replaceChildren();
-  if (!parsed.outline.length) {
-    const message = makeElement("p", "side-empty", "暂无标题");
-    outline.append(message);
-    return;
+const outlineStyles = { dots: "圆点目录", numbers: "分级编号", plain: "简洁缩进" };
+const outlineTypes = { image: "图片", table: "表格", code: "代码块" };
+const openSections = new Set();
+let outlineRows = [];
+let outlineOffset = 0;
+
+function outlinePreferences() {
+  return { style: "dots", levels: [1, 2, 3], ...state.settings.outline };
+}
+
+$("#outline-settings").onclick = () => {
+  const prefs = outlinePreferences();
+  const style = makeElement("select");
+  for (const [key, name] of Object.entries(outlineStyles)) style.append(selectOption(key, name));
+  style.value = prefs.style;
+  const levels = Array.from({ length: 6 }, (_, i) => checkField("H" + (i + 1), prefs.levels.includes(i + 1)));
+  const kinds = Object.entries(outlineTypes).map(([key, label]) => ({ key, ...checkField(label, prefs[key]) }));
+  function group(name, choices) {
+    const block = makeElement("fieldset", "outline-options");
+    block.append(makeElement("legend", "", name), ...choices.map((c) => c.wrapper));
+    return block;
   }
-  const base = Math.min(...parsed.outline.map((heading) => heading.level));
-  parsed.outline.forEach((heading, index) => {
-    const item = makeElement("button", "", heading.title || "空标题");
-    item.type = "button";
-    item.style.setProperty("--depth", String(Math.min(4, heading.level - base)));
-    item.title = item.textContent;
-    item.addEventListener("click", () => jumpToHeading(heading, index));
-    outline.append(item);
-  });
-  updateOutlineLocation(editor.selectionStart);
+  const button = $("#outline-settings");
+  if (openPopover?.button === button) return closePopover();
+  closePopover();
+  const menu = makeElement("form", "outline-panel dialog-content");
+  menu.setAttribute("role","dialog");
+  menu.setAttribute("aria-label","大纲设置");
+  const apply = makeElement("button","copy-button dialog-primary","应用");
+  menu.append(field("目录样式",style),group("标题层级",levels),group("小节内容",kinds),apply);
+  menu.onsubmit = event => {
+    event.preventDefault();
+      const outline = { style: style.value, levels: levels.flatMap((v, i) => (v.input.checked ? [i + 1] : [])) };
+      for (const { key, input } of kinds) outline[key] = input.checked;
+      state.settings.outline = outline;
+      settingsDirty = true;
+      saveNow();
+      renderOutline(outlineOffset);
+    closePopover();
+    button.focus({preventScroll:true});
+  };
+  document.body.append(menu);
+  button.setAttribute("aria-expanded","true");
+  openPopover = {menu,button,remove:true};
+  const position = () => {
+    const rect = button.getBoundingClientRect();
+    const rightFits = rect.right + menu.offsetWidth + 16 < innerWidth;
+    const top = rightFits ? rect.top : rect.bottom + menu.offsetHeight + 16 < innerHeight
+      ? rect.bottom + 6 : rect.top - menu.offsetHeight - 6;
+    menu.style.left = (rightFits ? rect.right + 8 : Math.max(8,rect.right-menu.offsetWidth)) + "px";
+    menu.style.top = Math.max(8, Math.min(top, innerHeight-menu.offsetHeight-8)) + "px";
+  };
+  position();
+  const events = new AbortController();
+  openPopover.cleanup = () => events.abort();
+  window.addEventListener("resize",position,{signal:events.signal});
+  document.addEventListener("scroll",position,{capture:true,signal:events.signal});
+  style.focus({preventScroll:true});
+};
+
+function renderOutline(offset = editor.selectionStart) {
+  const outline = $("#outline");
+  const prefs = outlinePreferences();
+  outline.dataset.style = prefs.style;
+  outline.replaceChildren();
+  outlineRows = [];
+  // Hidden headings still end the preceding section at the same level.
+  const intro = { offset: 0, title: "正文", index: -1, depth: 0, items: [] };
+  const groups = [intro],
+    stack = [],
+    counters = [];
+  const events = parsed.outline.map((heading, index) => ({ ...heading, index, items: [] }));
+  const totals = { image: 0, table: 0, code: 0 };
+  if (Object.keys(totals).some((kind) => prefs[kind])) {
+    for (const node of parsed.root.querySelectorAll("img,.image-missing,table,pre")) {
+      const kind = node.matches("table") ? "table" : node.matches("pre") ? "code" : "image";
+      if (!prefs[kind] || !node.hasAttribute("data-source-offset")) continue;
+      const detail =
+        kind === "image"
+          ? node.alt || node.dataset.imageLabel
+          : kind === "table"
+            ? Array.from(node.rows[0]?.cells || [], (cell) => cell.textContent.trim()).join(" · ")
+            : [
+                node.querySelector("code")?.className.replace(/^language-/, ""),
+                node.textContent.trim().split("\n")[0],
+              ]
+                .filter(Boolean)
+                .join(" · ");
+      events.push({ kind, offset: Number(node.dataset.sourceOffset), detail });
+    }
+  }
+  for (const event of events.sort((a, b) => a.offset - b.offset)) {
+    if (event.kind) {
+      const label = outlineTypes[event.kind] + " " + ++totals[event.kind];
+      (stack.at(-1) || intro).items.push({ ...event, title: label + (event.detail ? " · " + event.detail : "") });
+      continue;
+    }
+    while (stack.length && stack.at(-1).level >= event.level) stack.pop();
+    if (prefs.levels.includes(event.level)) {
+      event.depth = stack.length;
+      counters.length = event.depth + 1;
+      counters[event.depth] = (counters[event.depth] || 0) + 1;
+      event.number = counters.join(".");
+      stack.push(event);
+      groups.push(event);
+    }
+    outlineRows.push({ offset: event.offset, group: stack.at(-1) || intro });
+  }
+  outlineRows.unshift({ offset: 0, group: intro.items.length ? intro : groups[1] });
+  for (const group of groups) {
+    if (group === intro && !group.items.length) continue;
+    const row = makeElement("div", "outline-row");
+    row.style.setProperty("--depth", group.depth);
+    const name = group.title || "无题小节";
+    const label = prefs.style === "numbers" && group.number ? group.number + " " + name : name;
+    const link = makeElement("button", "outline-title", label);
+    link.type = "button";
+    link.title = name;
+    link.onclick = () => jumpToHeading(group, group.index);
+    group.link = link;
+    outline.append(row);
+    if (group.items.length) {
+      const key = state.active + ":" + group.index;
+      const children = makeElement("div", "outline-items");
+      children.style.setProperty("--depth", group.depth);
+      const toggle = makeElement("button", "outline-toggle");
+      toggle.innerHTML = icon("glyph36");
+      toggle.type = "button";
+      toggle.setAttribute("aria-label", name + "的小节内容");
+      function fold() {
+        children.hidden = !openSections.has(key);
+        toggle.setAttribute("aria-expanded", String(!children.hidden));
+      }
+      toggle.onclick = () => {
+        if (children.hidden) openSections.add(key);
+        else openSections.delete(key);
+        fold();
+      };
+      fold();
+      row.append(toggle);
+      for (const item of group.items) {
+        const target = makeElement("button", "outline-object", item.title);
+        target.type = "button";
+        target.title = item.title;
+        target.onclick = () => jumpToHeading(item);
+        children.append(target);
+      }
+      outline.append(children);
+    }
+    row.append(link);
+  }
+  if (!outline.childElementCount)
+    outline.append(makeElement("p", "side-empty", "暂无匹配内容，可在大纲设置中调整。"));
+  updateOutlineLocation(offset);
 }
 
 function renderPreview() {
@@ -479,14 +910,12 @@ function renderSource() {
 }
 
 function updateOutlineLocation(offset) {
-  let active = -1;
-  parsed?.outline.forEach((heading, index) => {
-    if (heading.offset <= offset) active = index;
-  });
-  [...$("#outline").children].forEach((child, index) => {
-    if (index === active) child.setAttribute("aria-current", "location");
-    else child.removeAttribute("aria-current");
-  });
+  outlineOffset = offset;
+  const active = outlineRows.findLast((row) => row.offset <= offset)?.group?.link;
+  const old = $("#outline [aria-current]");
+  if (old === active) return;
+  old?.removeAttribute("aria-current");
+  active?.setAttribute("aria-current", "location");
 }
 
 function updateCursor() {
@@ -509,6 +938,7 @@ function updateCount() {
 function onEdit() {
   const doc = activeDoc();
   if (doc.source !== editor.value) addHistory(doc.id, doc.source, draftTitle(doc)).catch(() => {});
+  if(doc.source!==editor.value)doc.modified=Date.now();
   doc.source = editor.value;
   saveSoon(doc);
   renderSource();
@@ -535,16 +965,48 @@ function onScroll(from, to) {
   const expected = expectedScroll.get(from);
   expectedScroll.delete(from);
   if (expected !== undefined && Math.abs(expected - from.scrollTop) < 2) return;
+  if (from === preview) {
+    const edge = preview.getBoundingClientRect().top + 32;
+    const bottom = preview.scrollTop > 0 && preview.scrollHeight - preview.clientHeight - preview.scrollTop < 2;
+    const nodes = paper.querySelectorAll("[data-heading]");
+    let offset = 0;
+    for (const node of nodes) {
+      if (!bottom && node.getBoundingClientRect().top > edge) break;
+      offset = parsed.outline[node.dataset.heading]?.offset ?? offset;
+    }
+    updateOutlineLocation(offset);
+  } else {
+    let low = 0,
+      high = lines.children.length;
+    while (low + 1 < high) {
+      const mid = (low + high) >> 1;
+      if (lines.children[mid].offsetTop <= editor.scrollTop + 16) low = mid;
+      else high = mid;
+    }
+    let offset = 0;
+    for (let line = 0; line < low; line++) offset = editor.value.indexOf("\n", offset) + 1;
+    if (editor.scrollTop > 0 && editor.scrollHeight - editor.clientHeight - editor.scrollTop < 2)
+      offset = editor.value.length;
+    updateOutlineLocation(offset);
+  }
   if (mobile.matches || state.settings.layout !== "split") return;
   const range = from.scrollHeight - from.clientHeight;
-  if (range > 0) setScroll(to, (to.scrollHeight - to.clientHeight) * from.scrollTop / range);
+  if (range > 0) setScroll(to, ((to.scrollHeight - to.clientHeight) * from.scrollTop) / range);
 }
 
 function jumpToHeading(heading, index) {
   toggleSidebar(false);
   locateInSource(heading.offset, heading.offset);
-  const target = paper.querySelector('[data-heading="' + index + '"]');
-  if (target) setScroll(preview, preview.scrollTop + target.getBoundingClientRect().top - preview.getBoundingClientRect().top - 20);
+  const target = heading.kind
+    ? paper.querySelector('[data-outline-offset="' + heading.offset + '"]')
+    : index === -1
+      ? paper.firstElementChild
+      : paper.querySelector('[data-heading="' + index + '"]');
+  if (target)
+    setScroll(
+      preview,
+      preview.scrollTop + target.getBoundingClientRect().top - preview.getBoundingClientRect().top - 20,
+    );
 }
 
 function locateInSource(start, end) {
@@ -592,6 +1054,7 @@ function selectDocument(id, focus = false) {
 
 function addDrafts(drafts, focus = true) {
   const first = drafts[0];
+  reveal(first.folder);
   state.docs.unshift(...drafts);
   for (const doc of drafts) changedDocs.set(doc.id, doc);
   if (first.folder !== currentFolder()) renderFolders(first.folder || "all");
@@ -601,7 +1064,7 @@ function addDrafts(drafts, focus = true) {
 
 function makeDraft(source, name = "") {
   const id = globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36) + Math.random().toString(36).slice(2);
-  return { id, source: source.replace(/\r\n?/g, "\n"), name: "", fallback: name || "未命名文稿", folder: currentFolder() };
+  return { ...metadata(), id, source: source.replace(/\r\n?/g, "\n"), name: "", fallback: name || "未命名文稿", folder: currentFolder() };
 }
 
 function newDraft() {
@@ -669,6 +1132,7 @@ function changeView(view) {
 function closePopover() {
   if (!openPopover) return;
   openPopover.button?.setAttribute("aria-expanded", "false");
+  openPopover.cleanup?.();
   if (openPopover.remove) openPopover.menu.remove();
   else openPopover.menu.hidden = true;
   openPopover = undefined;
@@ -692,8 +1156,8 @@ function togglePopover(button, menu) {
 function openDraftMenu(doc, button) {
   const menu = makeElement("div", "popover draft-menu");
   menu.innerHTML = '<button type="button" data-operation="pin">' + icon("pin") + (doc.pinned ? "取消置顶" : "置顶文稿") + '</button>' +
-    '<button type="button" data-operation="rename">' + icon("pen") + '重命名</button>' +
-    '<button type="button" data-operation="move">' + icon("folder") + '移动到分组</button>' +
+    '<button type="button" data-operation="rename">' + icon("pen") + '名称、图标与颜色</button>' +
+    '<button type="button" data-operation="move">' + icon("folder") + '移动到文件夹</button>' +
     '<button type="button" data-operation="duplicate">' + icon("file") + '复制文稿</button>' +
     '<button type="button" data-operation="reset">' + icon("history") + '清空正文</button>' +
     '<button type="button" data-operation="delete" class="danger-item">' + icon("trash") + "移到回收站</button>";
@@ -757,9 +1221,11 @@ function renameDraft(doc) {
   name.required = true;
   name.maxLength = 100;
   name.value = draftTitle(doc);
-  showDialog("重命名文稿", [field("文稿名称", name)], "保存名称", () => {
+  const picker=iconPicker(doc,false);
+  showDialog("编辑文稿", [field("文稿名称", name),picker.panel], "保存", () => {
     if (!name.value.trim()) return false;
-    doc.name = name.value.trim();
+    if(name.value.trim()!==draftTitle(doc))doc.name = name.value.trim();
+    Object.assign(doc,picker.read(),{modified:Date.now()});
     changedDocs.set(doc.id, doc);
     saveNow();
     renderDocumentList();
@@ -937,9 +1403,9 @@ function customizeTheme(importNew = false) {
     });
     fields.push(remove);
   }
-  showDialog(importNew ? "导入公众号主题" : "自定义公众号排版", fields, "应用", () => {
+  showDialog(importNew ? "导入公众号主题" : "自定义排版（B 站采用主题色）", fields, "应用", () => {
     const patch = { accent: color.value, fontSize: Number(size.value), lineHeight: Number(spacing.value), font: font.value,
-      themeCSS: css.value, platform: "wechat" };
+      themeCSS: css.value, platform: state.settings.platform === "bilibili" ? "bilibili" : "wechat" };
     if (title.value.trim()) {
       const record = { id: (!importNew && saved?.id) || crypto.randomUUID(), name: title.value.trim(), base: saved?.base || state.settings.theme, css: css.value,
         accent: color.value, fontSize: Number(size.value), lineHeight: Number(spacing.value), font: font.value };
@@ -1711,9 +2177,9 @@ async function exportDocument(type) {
     const docs = type === "zip" ? [activeDoc()] : state.docs;
     try {
       const packed = await packageDrafts(docs.map((doc) => ({
-        source: doc.source, label: draftTitle(doc), folder: state.folders.find(({ id }) => id === doc.folder)?.name || "",
+        meta:{folderId:doc.folder,name:doc.name,color:doc.color,emoji:doc.emoji,order:doc.order,modified:doc.modified}, source: doc.source, label: draftTitle(doc), folder: state.folders.find(({ id }) => id === doc.folder)?.name || "",
         pinned: doc.pinned === true,
-      })), type === "backup" ? state.settings : undefined);
+      })), type === "backup" ? {...state.settings,folders:state.folders} : undefined);
       downloadBlob(packed.blob, type === "backup" ? "墨页文稿备份.zip" : name + ".zip");
       if (packed.missing) toast("文稿包已导出", packed.missing, "error");
     } catch { toast("无法导出文稿包", "检查浏览器是否允许访问本机存储。", "error"); }
@@ -1862,10 +2328,33 @@ async function importFiles(files) {
   for (const result of results) {
     if (result.status !== "fulfilled") continue;
     wordWarnings += result.value.warnings || 0;
+    const imported = new Map();
+    const folders = Array.isArray(result.value.folders)
+      ? result.value.folders.filter((f) => f && typeof f.id === "string" && typeof f.name === "string")
+      : [];
+    for (const f of folders) imported.set(f.id, crypto.randomUUID());
+    for (const f of folders) {
+      state.folders.push({
+        id: imported.get(f.id),
+        name: f.name,
+        parent: imported.get(f.parent) || "",
+        emoji: f.emoji,
+        color: f.color,
+        order: f.order,
+        modified: f.modified,
+      });
+      foldersDirty = true;
+    }
     for (const record of result.value.drafts) {
       const draft = makeDraft(record.source, record.name);
       if (record.pinned === true) draft.pinned = true;
-      if (record.folder) {
+      if (record.meta) {
+        for (const key of ["name", "color", "emoji", "order", "modified"])
+          if (["string", "number"].includes(typeof record.meta[key])) draft[key] = record.meta[key];
+      }
+      if (record.meta && Array.isArray(result.value.folders))
+        draft.folder = imported.get(record.meta.folderId) || "";
+      else if (record.folder) {
         let folder = state.folders.find(({ name }) => name === record.folder);
         if (!folder) {
           folder = { id: crypto.randomUUID(), name: String(record.folder).slice(0, 60) };
@@ -1949,70 +2438,88 @@ function currentFolder() {
 }
 
 function renderFolders(selected = selectedFolder) {
-  const entries = [{ id: "all", name: "全部文稿", glyph: "stack" }, { id: "unfiled", name: "未分组", glyph: "inbox" },
-    ...state.folders.map((folder) => ({ ...folder, glyph: "folder" }))];
-  selectedFolder = entries.some(({ id }) => id === selected) ? selected : "all";
-  $("#folder-list").replaceChildren(...entries.map(({ id, name, glyph }) => {
-    const row = makeElement("div", "folder-row");
-    const button = makeElement("button", "folder-select");
-    const count = makeElement("span", "folder-count");
-    const symbol = makeElement("span", "folder-glyph");
-    symbol.innerHTML = icon(glyph);
-    button.type = "button";
-    button.dataset.folder = id;
-    button.setAttribute("aria-label", name);
-    button.title = name;
-    count.setAttribute("aria-hidden", "true");
-    button.append(symbol, makeElement("span", "folder-name", name), count);
-    button.addEventListener("click", () => {
-      selectedFolder = id;
-      renderDocumentList();
-    });
-    row.append(button);
-    if (glyph === "folder") {
-      const more = makeElement("button", "icon-button folder-more");
-      more.type = "button";
-      more.innerHTML = icon("dots");
-      more.setAttribute("aria-label", name + "的分组选项");
-      more.setAttribute("aria-expanded", "false");
-      more.addEventListener("click", () => openFolderMenu({ id, name }, more));
-      row.append(more);
-    }
-    return row;
-  }));
+  const entries = [
+    { id: "all", name: "全部文稿", glyph: "stack" },
+    { id: "unfiled", name: "未分组", glyph: "inbox" },
+  ];
+  selectedFolder = selected === "unfiled" || state.folders.some((f) => f.id === selected) ? selected : "all";
+  reveal(selectedFolder);
+  $("#folder-list").replaceChildren(
+    ...entries.map(({ id, name, glyph }) => {
+      const row = makeElement("div", "folder-row");
+      const button = makeElement("button", "folder-select");
+      const count = makeElement("span", "folder-count");
+      const symbol = makeElement("span", "folder-glyph");
+      symbol.innerHTML = icon(glyph);
+      button.type = "button";
+      button.dataset.folder = id;
+      button.setAttribute("aria-label", name);
+      button.title = name;
+      count.setAttribute("aria-hidden", "true");
+      button.append(symbol, makeElement("span", "folder-name", name), count);
+      button.addEventListener("click", () => {
+        selectedFolder = id;
+        renderDocumentList();
+      });
+      row.append(button);
+      dropZone(row, null);
+      return row;
+    }),
+  );
 }
 
 function openFolderMenu(folder, button) {
   const menu = makeElement("div", "popover draft-menu");
-  menu.innerHTML = '<button type="button" data-operation="rename">' + icon("pen") + '重命名分组</button>' +
-    '<button type="button" data-operation="remove" class="danger-item">' + icon("trash") + '删除分组</button>';
+  menu.innerHTML =
+    '<button type="button" data-operation="rename">' +
+    icon("pen") +
+    '编辑与移动</button><button type="button" data-operation="child">新建子文件夹</button><button type="button" data-operation="article">新建文稿</button>' +
+    '<button type="button" data-operation="remove" class="danger-item">' +
+    icon("trash") +
+    "删除文件夹</button>";
   if (!openRowMenu(button, menu)) return;
-  menu.querySelector('[data-operation="rename"]').addEventListener("click", () => editFolder(folder));
+  menu.querySelector('[data-operation="child"]').onclick = () => editFolder(null, folder.id);
+  menu.querySelector('[data-operation="article"]').onclick = () => {
+    selectedFolder = folder.id;
+    addDrafts([makeDraft("")]);
+  };
+  menu.querySelector('[data-operation="rename"]').onclick = () => editFolder(folder);
   menu.querySelector('[data-operation="remove"]').addEventListener("click", () => removeFolder(folder));
 }
 
-function editFolder(folder) {
+function editFolder(folder, parent = currentFolder()) {
   const name = makeElement("input");
   name.maxLength = 60;
   name.required = true;
   name.value = folder?.name || "";
-  showDialog(folder ? "重命名分组" : "新建分组", [field("分组名称", name)], folder ? "保存名称" : "创建分组", () => {
-    const label = name.value.trim();
-    if (!label) return false;
-    const id = folder?.id || crypto.randomUUID();
-    const existing = state.folders.find((item) => item.id === id);
-    if (existing) existing.name = label;
-    else state.folders.push({ id, name: label });
-    foldersDirty = true;
-    saveNow();
-    renderFolders(folder ? selectedFolder : id);
-    renderDocumentList();
-  });
+  const target = makeElement("select");
+  target.append(selectOption("", "顶层"));
+  for (const f of state.folders)
+    if (!ancestry(f.id).includes(folder)) target.append(selectOption(f.id, folderPath(f.id)));
+  target.value = folder ? folder.parent || "" : parent;
+  const item = folder || { id: crypto.randomUUID(), ...metadata() };
+  const picker = iconPicker(item, true);
+  showDialog(
+    folder ? "编辑文件夹" : "新建文件夹",
+    [field("名称", name), field("上级文件夹", target), picker.panel],
+    "保存",
+    () => {
+      if (!name.value.trim() || ancestry(target.value).includes(item)) return false;
+      Object.assign(item, picker.read(), { name: name.value.trim(), parent: target.value, modified: Date.now() });
+      if (!folder) state.folders.push(item);
+      foldersDirty = true;
+      search.value = "";
+      renderFolders(item.id);
+      rememberTree();
+      renderDocumentList();
+    },
+  );
 }
 
 function removeFolder({ id, name }) {
-  const message = makeElement("p", "dialog-hint", "分组「" + name + "」中的文稿会移到「未分组」。");
-  showDialog("删除分组", [message], "删除分组", () => {
+  const message = makeElement("p", "dialog-hint", "分组「" + name + "」的直接子文件夹和文稿会移到顶层。");
+  showDialog("删除文件夹", [message], "删除文件夹", () => {
+    for(const f of state.folders)if(f.parent===id)f.parent="";
     state.folders = state.folders.filter((folder) => folder.id !== id);
     for (const doc of state.docs) {
       if (doc.folder !== id) continue;
@@ -2021,16 +2528,16 @@ function removeFolder({ id, name }) {
     }
     foldersDirty = true;
     saveNow();
-    renderFolders(selectedFolder === id ? "unfiled" : selectedFolder);
+    renderFolders(selectedFolder === id ? "all" : selectedFolder);
     renderDocumentList();
-    toast("已删除分组", "原分组文稿已移到「未分组」。");
+    toast("已删除文件夹", "原分组文稿已移到「未分组」。");
   }, true);
 }
 
 function batchMove() {
   const target = makeElement("select");
   target.append(selectOption("", "未分组"));
-  for (const folder of state.folders) target.append(selectOption(folder.id, folder.name));
+  for (const folder of state.folders) target.append(selectOption(folder.id, folderPath(folder.id)));
   const choices = state.docs.map((doc) => ({ doc, ...checkField(draftTitle(doc), false) }));
   const drafts = makeElement("div", "history-list");
   drafts.append(...choices.map(({ wrapper }) => wrapper));
@@ -2054,10 +2561,11 @@ function batchMove() {
 function moveDraft(doc) {
   const folders = makeElement("select");
   folders.append(selectOption("", "未分组"));
-  for (const folder of state.folders) folders.append(selectOption(folder.id, folder.name));
+  for (const folder of state.folders) folders.append(selectOption(folder.id, folderPath(folder.id)));
   folders.value = doc.folder || "";
   showDialog("移动《" + draftTitle(doc) + "》", [field("目标分组", folders)], "移动", () => {
     doc.folder = folders.value;
+    renderFolders(doc.folder||"all");
     changedDocs.set(doc.id, doc);
     saveNow();
     renderDocumentList();
@@ -2485,20 +2993,85 @@ function compressImageDialog() {
 }
 
 function showGuide() {
-  const steps = makeElement("ol", "guide-steps");
-  for (const [title, instruction] of [
-    ["开始写作", "新建文稿，或将 Markdown、Word 和图片拖入编辑区。"],
-    ["输入数学公式", "用 $…$ 写行内公式，用 $$…$$ 写独立公式。开启 LaTeX 补全后，输入反斜线和命令开头，按方向键选候选，按 Tab 插入。"],
-    ["文章排版", "在「主题预设」里点星标收藏，点眼睛用当前文稿或示例试色。点「用于公众号」应用到公众号预览，点「原色」可恢复默认配色。知乎和 B 站按各自支持的格式复制。"],
-    ["预览并发布", "选择公众号、知乎或 B 站预览。在「发布」中检查公式和图片，再用顶部按钮复制到对应平台。"],
-  ]) {
-    const step = makeElement("li");
-    step.append(makeElement("strong", "", title), makeElement("p", "", instruction));
-    steps.append(step);
+  const find = makeElement("input");
+  find.type = "search";
+  find.placeholder = "搜索教程，例如公式、拖拽、备份";
+  find.setAttribute("aria-label", "搜索教程");
+  const cards = makeElement("div", "manual");
+  const topics = [
+    ["outline","文档大纲","圆点目录　 /　分级编号　 /　简洁缩进","点击大纲右侧设置，可选择 H1–H6 和图片、表格、代码块。点小节左侧箭头展开条目，点名称跳转。"],
+    [
+      "file",
+      "开始写作",
+      "新建文稿  →  编辑 Markdown  →  实时预览",
+      "点击顶栏名称，按 Enter 或点空白处保存，Esc 取消。正文标题用 # 加空格输入。也可导入 Word 或 Markdown。",
+    ],
+    [
+      "folder",
+      "整理目录",
+      "国际数学  /  IGCSE  /  课堂笔记",
+      "文件夹右侧的 ··· 可以新建子文件夹或文稿。拖到文件夹中央移入，拖到条目上下沿改顺序，拖到全部文稿移回顶层。置顶优先。",
+    ],
+    [
+      "pen",
+      "图标与排序",
+      "教材　 练习　 试卷",
+      "点 ··· 编辑名称、图标和颜色。排序可选默认、修改时间从新到旧、文件名自然顺序。拖拽排序会切回默认。",
+    ],
+    [
+      "file",
+      "公式与代码",
+      "$x^2$  →  x²　　 $$E=mc^2$$",
+      "单个美元符号包住行内公式，独立公式用两对美元符号。输入反斜线后按 Tab 补全。代码块首尾各放三个反引号，首行可指定语言。",
+    ],
+    [
+      "stack",
+      "列表与换行",
+      "1. 条件　　 - 子项　　 --- 分割线",
+      "列表标记后加空格，子项缩进到上级文字起点。空一行分段，行尾两个空格再回车可强制换行。分割线上下各留空行。",
+    ],
+    [
+      "eye",
+      "选择排版",
+      "☆ 收藏　 →　预览试色　 →　用于公众号或 B 站",
+      "B 站采用主题字色和浅底色。点眼睛预览当前文稿或示例。选颜色后确认应用，原色可还原配色。切到手机宽度检查长公式和表格。",
+    ],
+    [
+      "check",
+      "复制与检查",
+      "知乎　 /　微信公众号　 /　B 站图文",
+      "在发布菜单运行发布检查，点对应平台按钮复制，再粘贴到正文。核对列表、公式与图片，漏图时用图片包补传。",
+    ],
+    [
+      "folder",
+      "保存与迁移",
+      "工具包  →  全部文稿备份  →  导入 ZIP",
+      "草稿默认保存在当前设备。换设备前导出全部备份，包含文件夹、图标和文稿。导入会新增副本。",
+    ],
+  ];
+  for (const [glyph, title, example, detail] of topics) {
+    const card = makeElement("section");
+    const head = makeElement("strong");
+    head.innerHTML = icon(glyph);
+    head.append(title);
+    card.append(head, makeElement("div", "manual-example", example), makeElement("p", "", detail));
+    cards.append(card);
   }
-  showDialog("墨页 · 教程", [steps, makeElement("p", "dialog-hint", "版本 1.1.0")], "新建语法示例稿", () => {
-    addDrafts([makeDraft(sample)]);
-  });
+  const empty = makeElement("p", "", "没有匹配的教程");
+  empty.hidden = true;
+  find.oninput = () => {
+    for (const item of cards.children)
+      item.hidden = !item.textContent.toLowerCase().includes(find.value.trim().toLowerCase());
+    empty.hidden = !!cards.querySelector("section:not([hidden])");
+  };
+  showDialog(
+    "墨页 · 写作手册",
+    [find, cards, empty, makeElement("small", "", "版本 1.2.0")],
+    "新建语法示例稿",
+    () => addDrafts([makeDraft(sample)]),
+    false,
+    true,
+  );
 }
 
 function runAction(action) {
@@ -2844,7 +3417,7 @@ document.addEventListener("visibilitychange", () => {
 installInlineTools();
 $("[data-action='open-disk']").hidden = !diskOpenAvailable;
 $("[data-action='open-disk-folder']").hidden = !diskFolderAvailable;
-renderFolders();
+renderFolders(activeDoc().folder||"all");
 renderSettings();
 refreshDocument(false);
 saveNow();

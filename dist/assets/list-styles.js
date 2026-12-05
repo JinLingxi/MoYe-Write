@@ -98,6 +98,29 @@ export function listLabelText(list, number, options = selectedStyle(list)) {
   return options?.labelFor?.(number) ?? options?.glyph ?? (list.tagName === "OL" ? number + "." : "•");
 }
 
+// Give the paste importer a single text block for each run of inline nodes.
+// Keep loose-list paragraphs, nested lists and display equations as siblings.
+export function prepareWeChatLists(section) {
+  const blocks = "p,div,section,h1,h2,h3,h4,h5,h6,ul,ol,dl,blockquote,pre,figure,table,hr,details,.math-block";
+  for (const item of section.querySelectorAll("li")) {
+    let paragraph = null;
+    for (const child of [...item.childNodes]) {
+      if (child.nodeType === Node.ELEMENT_NODE && child.matches(blocks)) {
+        paragraph = null;
+        continue;
+      }
+      if (!paragraph) {
+        if (child.nodeType === Node.TEXT_NODE && /^[ \t\r\n]*$/.test(child.data)) continue;
+        paragraph = item.ownerDocument.createElement("p");
+        paragraph.style.margin = "0";
+        paragraph.style.lineHeight = item.style.lineHeight;
+        item.insertBefore(paragraph, child);
+      }
+      paragraph.append(child);
+    }
+  }
+}
+
 export function styleList(list, parent, accent) {
   const options = selectedStyle(list);
   const explicit = options && !options.css && (options.glyph || options.labelFor);

@@ -4,11 +4,11 @@
 
 <p align="center"><a href="https://github.com/JinLingxi/MoYe-Write/releases">Windows 下载</a>　·　<a href="docs/windows.md">Windows 使用指南</a>　·　<a href="docs/deploy.md">部署网页版</a>　·　<a href="docs/writing.md">写作手册</a>　·　<a href="docs/internals.md">项目结构</a></p>
 
-**v1.1.0 更新了公众号主题库。** [查看主题预设和调色预览](#v110-公众号主题库)。
+**v1.2.0 更新了文档大纲和文件夹。** 可以在大纲里定位题图、表格和代码块，也可以用嵌套文件夹整理成套讲义。[查看本次更新](#v120-长文导航与文稿整理)
 
 ## 在 Windows 上直接写
 
-从 [GitHub Releases](https://github.com/JinLingxi/MoYe-Write/releases) 的 **Assets** 下载对应版本的 x64 EXE，或使用发布者随本版提供的同名附件。v1.1.0 的文件名是 `Moye-Windows-x64-v1.1.0.exe`。双击启动，选择《把数学写清楚》，即可边写 LaTeX 边看排版。桌面版需要 WebView2 Runtime，免装 Node.js。
+从 [GitHub Releases](https://github.com/JinLingxi/MoYe-Write/releases) 的 **Assets** 下载对应版本的 x64 EXE，或使用发布者随本版提供的同名附件。v1.2.0 的文件名是 `Moye-Windows-x64-v1.2.0.exe`。双击启动，选择《把数学写清楚》，即可边写 LaTeX 边看排版。桌面版需要 WebView2 Runtime，免装 Node.js。
 
 首次启动若看到「Windows 已保护你的电脑」，可先核对文件来源和本版 SHA-256。下载、校验、首次运行、备份和更新步骤见 [Windows 使用指南](docs/windows.md)。
 
@@ -36,6 +36,29 @@ npm run dev
 
 **本机配图**会嵌进剪贴板的富文本。粘贴到知乎或公众号后台后，请核对正文里的图片。遇到缺图，从「发布 → 发布检查与图片包」下载 ZIP，解压后按编号在正文里补传。
 
+## 版本更新
+
+### v1.2.0 长文导航与文稿整理
+
+- **长文导航**　大纲默认以圆点显示一至三级标题，滚动时会突出当前小节。点「文档大纲」右侧的设置按钮，可以切换分级编号或简洁缩进，并按需显示更多标题层级、图片、表格和代码块。
+- **文稿与文件夹**　文件夹可以同时包含子文件夹和文稿。条目支持拖动移动或排序，也可按名称或修改时间排序。点击顶栏文稿名可原位改名。文稿和文件夹均可单独设置图标和颜色。
+- **界面与复制**　教程改为可搜索手册，主题预设窗口和卡片加宽，保留 53 款预设的收藏、预览和调色。三平台复制按钮分别使用蓝、绿、粉辨识。公众号列表中，加粗文字、紧随的标点和行内公式放入同一段落，减少意外换行。
+- **B 站图文配色**　切到 B 站预览后，可直接选用主题预设，为标题、加粗文字、链接和表格列名应用主题色。粘贴后请核对后台显示的颜色。
+
+<details>
+<summary>查看文件夹、文稿图标和新版主题窗口</summary>
+
+<p align="center">
+  <a href="docs/images/document-folders-v1.2.png"><img src="docs/images/document-folders-v1.2.png" width="246" alt="新版文件夹侧栏，含排序菜单、文件夹、文稿和回收站"></a>
+  <a href="docs/images/document-icons-v1.2.png"><img src="docs/images/document-icons-v1.2.png" width="238" alt="文稿和文件夹可分别设置彩色线条图标"></a>
+</p>
+
+[![加宽后的主题预设窗口，左侧可见文档大纲，右上角为新版三平台复制按钮。](docs/images/theme-gallery-v1.2.png)](docs/images/theme-gallery-v1.2.png)
+
+</details>
+
+[完整 v1.2.0 更新说明与大纲用法](docs/releases/v1.2.0.md)
+
 ### v1.1.0 公众号主题库
 
 「主题预设」现有 53 款主题，包括 24 款墨页主题和 29 款参考墨滴公开示例设计的主题。可以按分类浏览、搜索和收藏。写讲义时，可以先试试「学术」分类里的讲义、演算和蓝图等预设。
@@ -59,7 +82,7 @@ npm run dev
 
 </details>
 
-### 写讲义时用得上的工具
+## 写讲义时用得上的工具
 
 - **已有讲义**可以直接导入 Markdown 或 Word（.docx）。在网页版里，可将单个公式截图识别为 LaTeX 再校对，首次使用需联网下载模型。
 - **手写公式**时，输入命令前几个字母，按 Tab 接受补全。发文前可切换到手机宽度，检查长公式和表格。
@@ -83,4 +106,4 @@ npm run build:static
 
 ---
 
-**墨页 v1.1.0** · JinLingxi · [MIT 许可证](LICENSE) · [第三方组件声明](dist/assets/vendor/)
+**墨页 v1.2.0** · JinLingxi · [MIT 许可证](LICENSE) · [第三方组件声明](dist/assets/vendor/)

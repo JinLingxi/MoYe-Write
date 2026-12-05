@@ -1,6 +1,7 @@
 const endpoint = "./api/workspace";
 const baseKey = "moye-cloud-checkpoint-v1";
-const unit = ({ id, name, folder, source, fallback, pinned }) => ({
+const unit = ({ id, name, folder, source, fallback, pinned, color, emoji, order, modified }) => ({
+  color, emoji, order, modified,
   id, name: name || "", folder: folder || "", source: source.replace(
     /data:image\/[a-z+\d-]+;base64,[a-z\d+/=]+/gi, "moye-image:embedded-on-other-device"),
   fallback: fallback || "",
@@ -10,7 +11,7 @@ const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const index = (records) => new Map(records.map((item) => [item.id, item]));
 
 export function syncSnapshot(state) {
-  return { docs: state.docs.map(unit), folders: state.folders.map(({ id, name }) => ({ id, name })) };
+  return { docs: state.docs.map(unit), folders: state.folders.map(f=>({...f})) };
 }
 
 export function mergeWorkspace(local, remote, base) {
