@@ -30,9 +30,9 @@ const mobile = matchMedia("(max-width: 840px)");
 const diskOpenAvailable = Boolean(globalThis.MoyeDesktop && globalThis.showOpenFilePicker);
 const diskFolderAvailable = Boolean(globalThis.MoyeDesktop && globalThis.showDirectoryPicker);
 const cloudAvailable = !document.documentElement.hasAttribute("data-local-only") && !globalThis.MoyeDesktop;
-if (!cloudAvailable) $("[data-action='sync']")?.remove();
 
-const STORAGE_KEY = "moye-markdown-workspace-v1";
+
+import {setupConnections,workspace as STORAGE_KEY,rootKey} from "./connections.js";
 const publishingPlatforms = { wechat: "公众号", zhihu: "知乎", bilibili: "B 站图文" };
 const appearances = { light: ["浅色", "sun"], soft: ["柔和", "soft"], dark: ["深色", "moon"] };
 const palettes = {
@@ -111,6 +111,8 @@ function loadState() {
   };
 }
 
+import { setHistoryNamespace } from "./local.js";
+setHistoryNamespace(STORAGE_KEY === rootKey ? "" : STORAGE_KEY);
 const state = loadState();
 state.trash ??= [];
 state.settings = { ...defaults, ...state.settings };
@@ -2992,6 +2994,7 @@ function compressImageDialog() {
   });
 }
 
+import { guideFigure, openConnectionGuide } from "./connection-guide.js";
 function showGuide() {
   const find = makeElement("input");
   find.type = "search";
@@ -2999,6 +3002,8 @@ function showGuide() {
   find.setAttribute("aria-label", "搜索教程");
   const cards = makeElement("div", "manual");
   const topics = [
+    ["folder","云同步","选文稿库 → 连接存储 → 核对同步范围","选好文稿库后连接存储。首次同步先核对两边的文稿数和图片数。下次从这里看最近写入时间、添加备份或切换主位置。"],
+    ["check","存到平台草稿箱","核对账号和图片 → 上传并存草稿 → 打开核对","在 Edge 或 Chrome 安装 Wechatsync，登录目标平台，启动本机助手。核对账号后，墨页先上传配图再提交。B 站保存到专栏。若提交超时，先打开平台草稿箱查看。"],
     ["outline","文档大纲","圆点目录　 /　分级编号　 /　简洁缩进","点击大纲右侧设置，可选择 H1–H6 和图片、表格、代码块。点小节左侧箭头展开条目，点名称跳转。"],
     [
       "file",
@@ -3049,12 +3054,24 @@ function showGuide() {
       "草稿默认保存在当前设备。换设备前导出全部备份，包含文件夹、图标和文稿。导入会新增副本。",
     ],
   ];
+  const illustrations = {
+      "云同步": ["cloud", "在云同步中选择存储方式，右上角的问号可打开连接指南。"],
+      "存到平台草稿箱": ["draft", "启动本机助手后，在此填写连接码并核对账号。"],
+      "选择排版": ["zoom", "在设备按钮左侧调节预览比例。点百分数恢复 100%。"],
+    };
   for (const [glyph, title, example, detail] of topics) {
     const card = makeElement("section");
     const head = makeElement("strong");
     head.innerHTML = icon(glyph);
     head.append(title);
     card.append(head, makeElement("div", "manual-example", example), makeElement("p", "", detail));
+    if (illustrations[title]) card.append(guideFigure(...illustrations[title]));
+    if (title === "云同步" || title === "存到平台草稿箱") {
+      const guide = makeElement("button", "manual-guide", "查看连接步骤");
+      guide.type = "button";
+      guide.onclick = () => openConnectionGuide(title === "云同步" ? "dir" : "draft");
+      card.append(guide);
+    }
     cards.append(card);
   }
   const empty = makeElement("p", "", "没有匹配的教程");
@@ -3066,7 +3083,7 @@ function showGuide() {
   };
   showDialog(
     "墨页 · 写作手册",
-    [find, cards, empty, makeElement("small", "", "版本 1.2.0")],
+    [find, cards, empty, makeElement("small", "", "版本 1.3.0")],
     "新建语法示例稿",
     () => addDrafts([makeDraft(sample)]),
     false,
@@ -3152,7 +3169,7 @@ function runAction(action) {
     }
     case "preferences": preferences(); break;
     case "batch-move": batchMove(); break;
-    case "sync": cloudDialog(); break;
+    case "sync": openLibrary(); break;
   }
 }
 
@@ -3241,6 +3258,31 @@ for (const button of $$("[data-format]")) {
 }
 $$("[data-export]").forEach((button) => button.addEventListener("click", () => exportDocument(button.dataset.export)));
 $$("[data-copy]").forEach((button) => button.addEventListener("click", () => copyArticle(button.dataset.copy)));
+const sheet = $("#preview-sheet");
+const zoomKey = "moye-preview-percent";
+let previewPercent = 100;
+try {
+  const saved = Number(localStorage.getItem(zoomKey));
+  if (saved >= 50 && saved <= 200 && saved % 10 === 0) previewPercent = saved;
+} catch {}
+// Use the unscaled viewport width so magnification preserves the original line breaks.
+new ResizeObserver(([entry]) => {
+  if (entry.contentRect.width) sheet.style.setProperty("--sheet-width", entry.contentRect.width + "px");
+}).observe(sheet);
+function setPreviewZoom(value, persist) {
+  previewPercent = Math.max(50, Math.min(value, 200));
+  sheet.style.setProperty("--preview-scale", String(previewPercent / 100));
+  $("#preview-percent").textContent = previewPercent + "%";
+  $("#preview-minus").disabled = previewPercent === 50;
+  $("#preview-plus").disabled = previewPercent === 200;
+  if (persist) {
+    try {localStorage.setItem(zoomKey, String(previewPercent))} catch {}
+  }
+}
+$("#preview-minus").onclick = () => setPreviewZoom(previewPercent - 10, true);
+$("#preview-plus").onclick = () => setPreviewZoom(previewPercent + 10, true);
+$("#preview-percent").onclick = () => setPreviewZoom(100, true);
+setPreviewZoom(previewPercent, false);
 $$("button[data-width]").forEach((button) => button.addEventListener("click", () => changeSettings({ width: button.dataset.width })));
 $$("button[data-platform]").forEach((button) => button.addEventListener("click", () => changeSettings({ platform: button.dataset.platform })));
 $$("button[data-view]").forEach((button) => button.addEventListener("click", () => changeView(button.dataset.view)));
@@ -3253,7 +3295,7 @@ $("#find-text").addEventListener("keydown", (event) => {
 });
 $("#find-close").addEventListener("click", hideFind);
 $("#folder-add").addEventListener("click", () => editFolder());
-$("#cloud-state").addEventListener("click", cloudDialog);
+$("#cloud-state").addEventListener("click", () => openLibrary());
 $("#image-input").addEventListener("change", (event) => {
   const files = [...event.target.files].filter(isImage);
   event.target.value = "";
@@ -3428,4 +3470,52 @@ if (state.settings.cloud) {
 window.MoyeMathReady.then((ready) => {
   mathLoadFailed = !ready;
   renderPreview();
+});
+
+const openLibrary = setupConnections({
+  title: () => draftTitle(activeDoc()),
+  flush: () => saveNow(),
+  legacy: cloudAvailable && STORAGE_KEY === rootKey ? cloudDialog : null,
+  disableLegacy: () => {
+    if (state.settings.cloud) changeSettings({ cloud: false });
+  },
+  apply(data) {
+    const prior = readStorage();
+    const trash = prior.trash.filter((item) => !data.docs.some((doc) => doc.id === item.id));
+    for (const old of prior.docs) {
+      if (!data.docs.some((doc) => doc.id === old.id))
+        trash.push({ ...old, trashedAt: Date.now(), trashTitle: draftTitle(old) });
+    }
+    const settings = { ...state.settings, ...data.settings, cloud: false };
+    const active = data.docs.some((d) => d.id === state.active) ? state.active : data.docs[0].id;
+    const next = { ...data, trash, settings, active };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    Object.assign(state, next);
+    selectedFolder = "all";
+    renderSettings();
+    renderFolders();
+    refreshDocument(false);
+  },
+  async article(platform) {
+    const source = editor.value;
+    const article = parseDraft(source);
+    const urls = await loadImageURLs(localImageIDs(source));
+    if (article.root.querySelector("[data-tex]") && !mathIsReady()) throw Error("请等待公式引擎就绪");
+    if (
+      article.root.querySelector("[data-tex]") &&
+      buildArticle(parseDraft(source), state.settings, "wechat", "preview", urls).errors
+    )
+      throw Error("存在无法渲染的公式，请在发布检查中修复");
+    const { section, errors, missingImages } = buildArticle(
+      article,
+      state.settings,
+      platform,
+      "clipboard",
+      urls,
+    );
+    if (errors || missingImages) throw Error("请先在发布检查中修复公式或缺图");
+    if (platform !== "zhihu" && (await bilibiliFormulaImages(section)).errors)
+      throw Error("公式图片转换失败");
+    return section;
+  },
 });

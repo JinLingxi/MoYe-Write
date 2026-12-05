@@ -25,7 +25,7 @@ for file in ("render.js", "syntax.js"):
     path.write_text(content, encoding="utf-8")
 
 csp = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-       "img-src 'self' https: data: blob:; connect-src 'self' data:; font-src 'self'; "
+       "img-src 'self' https: data: blob:; connect-src 'self' data: http://127.0.0.1:38130; font-src 'self'; "
        "object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'")
 html = (base / "dist/index.html").read_text(encoding="utf-8")
 html = html.replace('<meta name="color-scheme"', f'<meta http-equiv="Content-Security-Policy" content="{csp}">\n  <meta name="color-scheme"')

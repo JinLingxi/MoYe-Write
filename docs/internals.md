@@ -37,6 +37,6 @@
 bash desktop/build.sh
 ```
 
-产物为 `desktop/build/Moye-Windows-x64-v1.2.0.exe`。构建过程把网页、应用图标、版本信息和 WebView2 Loader 放入单个 PE 文件。用户电脑上的 WebView2 Runtime 单独提供。源码包带有 [Loader 原许可证](../desktop/sdk/WebView2Loader-LICENSE.txt) 和 [网页第三方组件声明](../dist/assets/vendor/)。
+产物为 `desktop/build/Moye-Windows-x64-v1.3.0.exe`。构建过程把网页、应用图标、版本信息和 WebView2 Loader 放入单个 PE 文件。用户电脑上的 WebView2 Runtime 单独提供。源码包带有 [Loader 原许可证](../desktop/sdk/WebView2Loader-LICENSE.txt) 和 [网页第三方组件声明](../dist/assets/vendor/)。
 
 [返回首页](../README.md) · [部署说明](deploy.md) · [发布 Release](release.md)

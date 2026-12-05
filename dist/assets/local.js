@@ -199,11 +199,17 @@ export async function unpackDrafts(file) {
   return { drafts, folders:manifest.folders, customThemes: manifest.customThemes, latexTemplates: manifest.latexTemplates, latexFavorites: manifest.latexFavorites };
 }
 
+let historyPrefix = "";
+export function setHistoryNamespace(key) {
+  historyPrefix = key ? key + "/" : "";
+}
 export function getHistory(id) {
+  id = historyPrefix + id;
   return run("history", "readonly", (store) => store.get(id)).then((data) => data ?? []);
 }
 
 export function addHistory(id, source, label, manual = false) {
+  id = historyPrefix + id;
   return run("history", "readwrite", (store) => {
     const request = store.get(id);
     request.onsuccess = () => {
@@ -214,4 +220,9 @@ export function addHistory(id, source, label, manual = false) {
       store.put([{ at, source, label }, ...versions].slice(0, 30), id);
     };
   });
+}
+
+// Keep stable image IDs when opening a library on a different device.
+export function restoreLibraryImage(id,blob){
+  return run("images","readwrite",store=>store.add({id,blob,name:id}));
 }

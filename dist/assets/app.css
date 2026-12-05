@@ -1080,3 +1080,85 @@ button.publish-finding:hover { border-color: var(--accent-border); background: v
 .manual {grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:740px){.manual{grid-template-columns:minmax(0,1fr)}}
 .copy-actions .copy-bilibili .service-icon { width:18px;height:18px; }
+
+.platform-pair {display:inline-flex;align-items:center;background:var(--copy-bg);color:white;border-radius:8px;white-space:nowrap}
+.copy-actions .platform-pair .service-icon {margin:0 0 0 9px}
+.platform-pair .copy-button {font-size:13px;border:none;border-radius:0;padding-inline:8px;min-height:34px}
+.platform-pair .copy-button:last-child {border-radius:0 8px 8px 0;border-left:1px solid #ffffff59}
+.platform-pair.copy-bilibili button {text-shadow:inherit}
+#library-button {gap:5px;white-space:nowrap}
+#library-button[data-status=error]::after {content:"";width:6px;height:6px;background:#cd4933;border-radius:50%}
+.connections.dialog {width:min(540px,96vw);max-height:90dvh;padding:0;color:var(--text);overflow:auto}
+.connections header {display:flex;align-items:center;justify-content:space-between;padding:12px 20px;border-bottom:1px solid var(--line)}
+.connections header strong {font-size:18px}
+.connections header button {border:0;background:none;font-size:22px;color:var(--muted)}
+.connection-body {padding:16px 20px 8px;overflow-wrap:anywhere}
+.connection-body :is(button,select,input) {background:var(--base-surface);border:1px solid var(--line-strong);border-radius:7px;padding:8px 12px;color:var(--text);max-width:100%}
+.connection-body button {margin:4px 5px 4px 0}
+.connection-body select {max-width:60%;margin-right:10px}
+.connection-body button:hover {border-color:var(--accent);background:var(--accent-soft)}
+.connection-body button.connection-primary {background:var(--accent);color:var(--surface)}
+.connection-body button.connection-option {display:block;text-align:left;width:100%;padding:15px;margin:10px 0;font-weight:650}
+.connection-body :is(p,small) {display:block;line-height:1.65;color:var(--secondary);font-size:13px;font-weight:400;margin:6px 0}
+.connection-body h3 {font-size:15px;margin:16px 0 4px}
+.connection-body label {display:grid;gap:5px;margin:12px 0}
+.connections [role=status] {padding:0 20px 16px;color:var(--accent);line-height:1.6;overflow-wrap:anywhere}
+.connection-body hr {border:none;border-top:1px solid var(--line);margin:15px 0}
+@media (max-width:1100px){.appbar .header-document{display:none}.appbar .desktop-files{display:none}.mobile-command{display:flex!important}}
+@media (max-width:960px){
+ .appbar{display:grid;grid-template-columns:1fr auto;flex-basis:auto;gap:5px;padding-block:6px}
+ .header-actions{display:contents}
+ #library-button{grid-column:2;grid-row:1}
+ .primary-menus{grid-column:1;grid-row:2}
+ .copy-actions{grid-column:2;grid-row:2}
+}
+@media (max-width:800px){
+ .primary-menus{grid-column:1/-1;grid-row:2;justify-content:space-between}
+ .copy-actions{grid-column:1/-1;grid-row:3;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:0;margin:0;border:none;gap:4px}
+ .platform-pair button{flex:1}
+ .copy-actions .platform-pair .service-icon{margin-left:4px}
+ .copy-actions .platform-pair button{padding:0 2px;font-size:12px}
+}
+
+/* Keep the title shrinkable without letting the wordmark cover adjacent actions. */
+.brand-group {flex:1 1 auto}
+.brand {white-space:nowrap}
+.header-document {flex:1 1 auto;overflow:hidden}
+#current-title {width:100%;max-width:32em}
+@media screen and (min-width:961px) and (max-width:1350px){
+  .appbar {display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:3px 8px;padding:6px 14px;flex:0 0 auto}
+  .header-actions {display:contents}
+  .brand-group {grid-column:1;grid-row:1}
+  .appbar .header-document {display:flex}
+  .appbar .desktop-files {display:flex}
+  .appbar #import-button {grid-column:2;grid-row:1}
+  .appbar .popover-anchor.desktop-files {grid-column:3;grid-row:1}
+  #library-button {grid-column:4;grid-row:1}
+  .primary-menus {grid-column:1;grid-row:2;justify-self:start}
+  .copy-actions {grid-column:2/5;grid-row:2;justify-self:end}
+  .command-menu .mobile-command {display:none!important}
+}
+.preview-targets {flex-wrap:wrap;justify-content:flex-end;max-width:100%}
+.preview-zoom button {font-variant-numeric:tabular-nums;min-width:24px}
+#preview-percent {min-width:43px;color:var(--text)}
+#preview-sheet .paper {width:var(--sheet-width,100%);zoom:var(--preview-scale,1)}
+@media print {#preview-sheet .paper {width:100%;zoom:1}}
+.connection-controls {display:flex;align-items:center;gap:3px}
+.connections header .connection-help,.connections header .connection-close,.connection-guide header button {display:grid;place-items:center;width:34px;height:34px;border-radius:7px}
+.connection-help span {display:grid;place-items:center;border:1.5px solid currentColor;border-radius:50%;width:18px;height:18px;font-size:13px;font-weight:650;line-height:1}
+.connection-controls button:hover,.connection-guide header button:hover {background:var(--accent-soft);color:var(--accent-strong)}
+.connection-guide.dialog {width:min(660px,95vw);padding:0;max-height:88dvh;overflow:hidden}
+.connection-guide[open] {display:flex;flex-direction:column}
+.connection-guide header {display:flex;justify-content:space-between;align-items:center;padding:10px 18px;border-bottom:1px solid var(--line)}
+.connection-guide header button {font-size:22px;background:none;border:0;color:var(--secondary)}
+.connection-guide nav {padding:10px 15px 4px;display:flex;gap:4px;flex-wrap:wrap}
+.connection-guide nav button,.manual-guide {padding:6px 10px;border:1px solid var(--line);border-radius:6px;color:var(--text);background:var(--surface)}
+.connection-guide nav button[aria-pressed=true] {color:var(--accent-strong);background:var(--accent-soft);border-color:var(--accent-border)}
+.connection-instructions {padding:2px 20px 18px;overflow:auto;min-height:0;line-height:1.6}
+.connection-instructions h3 {font-size:17px;margin:10px 0}
+.connection-instructions ol {padding-left:1.55em}
+.connection-instructions li {margin-block:7px}
+.connection-instructions p,.guide-figure figcaption {color:var(--secondary);font-size:13px}
+.guide-figure {margin:12px 0}
+.guide-figure img {display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:7px}
+.guide-figure figcaption {margin-top:5px}

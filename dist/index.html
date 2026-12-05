@@ -173,6 +173,7 @@ SOFTWARE.
             <button type="button" data-export="backup"><svg class="icon"><use href="#i-folder"/></svg>全部文稿备份 <span>.zip</span></button>
           </div>
         </div>
+        <button class="plain-button" id="library-button" type="button" title="云同步"><svg class="icon" viewBox="0 0 24 24"><path d="M6 18a5 5 0 0 1-1-10 7 7 0 0 1 13-1 5.6 5.6 0 0 1 0 11M12 20V10m-3 3 3-3 3 3"/></svg>云同步</button>
         <nav class="primary-menus" aria-label="文稿工具">
           <div class="popover-anchor">
             <button class="plain-button command-button" type="button" id="edit-tools-button" aria-expanded="false" aria-controls="edit-tools-menu"><svg class="icon"><use href="#i-pen"/></svg>编辑</button>
@@ -254,9 +255,18 @@ SOFTWARE.
           <button class="plain-button command-button" type="button" id="guide-button" data-action="help" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-guide"/></svg>教程</button>
         </nav>
         <div class="copy-actions">
-          <button class="copy-button copy-zhihu" type="button" data-copy="zhihu" aria-label="复制到知乎"><svg class="icon service-icon" aria-hidden="true"><use href="#i-zhihu"/></svg><span>复制到</span>知乎</button>
-          <button class="copy-button copy-wechat" type="button" data-copy="wechat" aria-label="复制到公众号"><svg class="icon service-icon" aria-hidden="true"><use href="#i-wechat"/></svg><span>复制到</span>公众号</button>
-          <button class="copy-button copy-bilibili" type="button" data-copy="bilibili" aria-label="复制到 B 站图文"><svg class="service-icon" aria-hidden="true" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><rect fill="#ff6889" x="2" y="6" width="20" height="15" rx="4"/><path d="m6 2 4 4m8-4-4 4M6 12l3-1m6 0 3 1"/><path stroke-width="1.25" d="M9 15q1.5 3 3 0 1.5 3 3 0"/></g></svg><span>复制到 </span>B 站图文</button>
+          <div class="platform-pair copy-zhihu" role="group" aria-label="知乎"><svg class="icon service-icon" aria-hidden="true"><use href="#i-zhihu"/></svg>
+            <button class="copy-button" data-copy="zhihu" type="button" aria-label="复制到知乎平台" title="复制到知乎平台">复制</button>
+            <button class="copy-button" data-draft="zhihu" type="button" aria-label="存到知乎草稿箱" title="存到知乎草稿箱">存草稿</button>
+          </div>
+          <div class="platform-pair copy-wechat" role="group" aria-label="微信公众号"><svg class="icon service-icon" aria-hidden="true"><use href="#i-wechat"/></svg>
+            <button class="copy-button" data-copy="wechat" type="button" aria-label="复制到微信公众号平台" title="复制到微信公众号平台">复制</button>
+            <button class="copy-button" data-draft="wechat" type="button" aria-label="存到微信公众号草稿箱" title="存到微信公众号草稿箱">存草稿</button>
+          </div>
+          <div class="platform-pair copy-bilibili" role="group" aria-label="B 站图文"><svg class="service-icon" aria-hidden="true" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><rect fill="#ff6889" x="2" y="6" width="20" height="15" rx="4"/><path d="m6 2 4 4m8-4-4 4M6 12l3-1m6 0 3 1"/><path stroke-width="1.25" d="M9 15q1.5 3 3 0 1.5 3 3 0"/></g></svg>
+            <button class="copy-button" data-copy="bilibili" type="button" aria-label="复制到B 站图文平台" title="复制到B 站图文平台">复制</button>
+            <button class="copy-button" data-draft="bilibili" type="button" aria-label="存到B 站专栏草稿箱" title="存到B 站专栏草稿箱">存草稿</button>
+          </div>
         </div>
       </div>
       <input id="file-input" type="file" accept=".md,.markdown,.docx,.txt,.html,.htm,.zip,text/markdown,text/plain,text/html,application/zip" multiple hidden>
@@ -446,6 +456,11 @@ SOFTWARE.
             <button class="tool-button customize-button" type="button" id="customize-button" title="自定义主题" aria-label="自定义主题"><svg class="icon"><use href="#i-sliders"/></svg><span>自定义</span></button>
           </div>
           <div class="preview-targets">
+            <div class="segmented preview-zoom" role="group" aria-label="预览缩放">
+              <button type="button" id="preview-minus" title="缩小预览" aria-label="缩小预览">−</button>
+              <button type="button" id="preview-percent" title="还原为 100%" aria-label="还原为 100%">100%</button>
+              <button type="button" id="preview-plus" title="放大预览" aria-label="放大预览">+</button>
+            </div>
             <div class="segmented device-switch" role="group" aria-label="预览宽度">
               <button type="button" data-width="desktop" aria-label="桌面宽度" title="桌面宽度" aria-pressed="true"><svg class="icon"><use href="#i-desktop"/></svg></button>
               <button type="button" data-width="mobile" aria-label="手机宽度" title="手机宽度" aria-pressed="false"><svg class="icon"><use href="#i-mobile"/></svg></button>
@@ -458,7 +473,7 @@ SOFTWARE.
           </div>
         </div>
         <div class="preview-scroll" id="preview-scroll" data-width="desktop">
-          <article class="paper" id="paper" aria-label="文章内容"></article>
+          <div id="preview-sheet"><article class="paper" id="paper" aria-label="文章内容"></article></div>
         </div>
       </section>
     </div>

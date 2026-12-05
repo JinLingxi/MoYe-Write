@@ -4,11 +4,13 @@
 
 <p align="center"><a href="https://github.com/JinLingxi/MoYe-Write/releases">Windows 下载</a>　·　<a href="docs/windows.md">Windows 使用指南</a>　·　<a href="docs/deploy.md">部署网页版</a>　·　<a href="docs/writing.md">写作手册</a>　·　<a href="docs/internals.md">项目结构</a></p>
 
-**v1.2.0 更新了文档大纲和文件夹。** 可以在大纲里定位题图、表格和代码块，也可以用嵌套文件夹整理成套讲义。[查看本次更新](#v120-长文导航与文稿整理)
+**v1.3.0 支持存入平台草稿箱和文稿库云同步。** 可以把配图随正文存到知乎、公众号或 B 站专栏草稿，并为文稿库设置同步和备份位置。[查看本次更新](#v130-平台草稿与云同步)
 
 ## 在 Windows 上直接写
 
-从 [GitHub Releases](https://github.com/JinLingxi/MoYe-Write/releases) 的 **Assets** 下载对应版本的 x64 EXE，或使用发布者随本版提供的同名附件。v1.2.0 的文件名是 `Moye-Windows-x64-v1.2.0.exe`。双击启动，选择《把数学写清楚》，即可边写 LaTeX 边看排版。桌面版需要 WebView2 Runtime，免装 Node.js。
+从 [GitHub Releases](https://github.com/JinLingxi/MoYe-Write/releases) 的 **Assets** 获取 `Moye-Windows-x64-v1.3.0.zip`，完整解压后双击 `Moye-Windows-x64-v1.3.0.exe`。选择《把数学写清楚》，即可边写 LaTeX 边看排版。桌面版需要 WebView2 Runtime。
+
+需要存平台草稿、直连 WebDAV 或 OneDrive 时，再双击包内的 `connector/start.cmd` 启动本机助手。[查看连接指南](docs/releases/v1.3.0.md)
 
 首次启动若看到「Windows 已保护你的电脑」，可先核对文件来源和本版 SHA-256。下载、校验、首次运行、备份和更新步骤见 [Windows 使用指南](docs/windows.md)。
 
@@ -37,6 +39,31 @@ npm run dev
 **本机配图**会嵌进剪贴板的富文本。粘贴到知乎或公众号后台后，请核对正文里的图片。遇到缺图，从「发布 → 发布检查与图片包」下载 ZIP，解压后按编号在正文里补传。
 
 ## 版本更新
+
+### v1.3.0 平台草稿与云同步
+
+- **一键存入平台草稿箱**　知乎、公众号和 B 站各有「复制」和「存草稿」按钮。「存草稿」通过本机助手连接 [Wechatsync 文章同步助手](https://github.com/wechatsync/Wechatsync)。核对账号、标题和配图数量后，可以上传本机图片并创建平台草稿。上传中断时，可在当前窗口重试剩余图片。
+- **文稿库云同步与备份**　可选同步文件夹、坚果云等 WebDAV 服务，或 OneDrive 直连。正文、文件夹结构、排版设置和本机配图可一起同步。每个文稿库可设一个双向同步主位置和一个单向备份。两台设备修改同一篇时，可以选择「合并并保留两版」。
+- **预览与界面**　电脑和手机预览均可在 50%–200% 之间缩放，点百分比可恢复 100%。中等宽度时顶栏改为两行。云同步和草稿窗口右上角的「？」可打开连接指南。
+
+<details>
+<summary>查看平台按钮、存草稿和云同步截图</summary>
+
+**平台按钮与预览缩放**
+
+![知乎、公众号和 B 站的复制与存草稿按钮，下方是预览缩放和设备切换。](docs/images/platform-controls-v1.3.png)
+
+**存到知乎草稿箱**
+
+![知乎草稿窗口可输入本机助手连接码和标题，再核对账号和图片。](docs/images/platform-draft-v1.3.png)
+
+**云同步**
+
+![云同步窗口列出同步文件夹、坚果云或 WebDAV 和 OneDrive 三种方式。](docs/images/cloud-sync-v1.3.png)
+
+</details>
+
+[完整 v1.3.0 更新说明与连接指南](docs/releases/v1.3.0.md)
 
 ### v1.2.0 长文导航与文稿整理
 
@@ -106,4 +133,4 @@ npm run build:static
 
 ---
 
-**墨页 v1.2.0** · JinLingxi · [MIT 许可证](LICENSE) · [第三方组件声明](dist/assets/vendor/)
+**墨页 v1.3.0** · JinLingxi · [MIT 许可证](LICENSE) · [第三方组件声明](dist/assets/vendor/)

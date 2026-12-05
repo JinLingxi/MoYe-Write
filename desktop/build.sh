@@ -48,7 +48,7 @@ options=(-mabi=ms -maccumulate-outgoing-args -O2 -ffreestanding -fpie -fno-ident
 gcc "${options[@]}" -c moye.c -o build/moye.o
 gcc "${options[@]}" -c clipboard.c -o build/clipboard.o
 ld -mi386pep --subsystem windows:6.0 --entry entry --dynamicbase --high-entropy-va --nxcompat --no-insert-timestamp \
-   -o build/Moye-Windows-x64-v1.2.0.exe build/moye.o build/clipboard.o build/bundle.o build/resources.o \
+   -o build/Moye-Windows-x64-v1.3.0.exe build/moye.o build/clipboard.o build/bundle.o build/resources.o \
    build/libkernel32.a build/libuser32.a build/libole32.a build/libshell32.a
 
-python3 resources.py patch build/Moye-Windows-x64-v1.2.0.exe
+python3 resources.py patch build/Moye-Windows-x64-v1.3.0.exe
