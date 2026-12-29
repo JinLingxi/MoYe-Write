@@ -1,21 +1,23 @@
 # 在 Windows 上使用墨页
 
-本页对应 **v1.3.0 · Windows x64**。解压 Windows ZIP 后运行编辑器 EXE。包里带有本机助手和运行环境，可用于平台草稿、WebDAV 和 OneDrive 直连。详见[连接指南](releases/v1.3.0.md)。
+本页对应 **v1.4.0 Studio · Windows x64**。完整解压 Windows ZIP 后，双击其中的编辑器 EXE。
+
+需要平台草稿、WebDAV 或 OneDrive 直连时，安装 Node.js 24，再双击包内的 `connector/start.cmd` 启动本机助手。详见[连接指南](releases/v1.3.0.md)。
 
 ## 下载并核对
 
-1. 打开 [JinLingxi/MoYe-Write 的 Releases](https://github.com/JinLingxi/MoYe-Write/releases)，在 v1.3.0 的 **Assets** 里下载 `Moye-Windows-x64-v1.3.0.zip`，或使用发布者提供的同名附件。
-2. 完整解压 ZIP。在文件资源管理器中打开 `Moye-Windows-x64-v1.3.0.exe` 所在的目录，在地址栏输入 `powershell` 并回车。
+1. 打开 [JinLingxi/MoYe-Write 的 Releases](https://github.com/JinLingxi/MoYe-Write/releases)，在 v1.4.0 的 **Assets** 中下载 `MoYe-1.4.0-Studio-Windows-x64.zip`，或使用发布者提供的同名附件。
+2. 完整解压 ZIP。在资源管理器中打开 `Moye-Windows-x64-v1.4.0.exe` 所在目录，在地址栏输入 `powershell` 并回车。
 3. 运行下面的命令，将结果与下方整串字符比对。字母大小写不影响比对。哈希一致说明文件与本次发行文件相同。
 
 ```powershell
-(Get-FileHash -Algorithm SHA256 -LiteralPath ".\Moye-Windows-x64-v1.3.0.exe").Hash
+(Get-FileHash -Algorithm SHA256 -LiteralPath ".\Moye-Windows-x64-v1.4.0.exe").Hash
 ```
 
-**v1.3.0 官方发布附件的 SHA-256**
+**v1.4.0 Studio 附件的 SHA-256**
 
 ```text
-267d752c855bb41eedaf342b83292e21e7aa11856bc3ebdbb7e2c8f306d143a6
+3e476a7ff655253d038f73b80c8eda20c7ab09cf8a1a2357e17dd6657e58f36c
 ```
 
 ## 第一次启动
@@ -49,6 +51,6 @@
 
 ## 哪些功能需要联网？
 
-普通 Markdown 编辑、LaTeX 排版和本地文稿管理使用随 EXE 打包的资源。打开平台后台、加载外部图片等操作依赖网络。**截图公式识别请使用联网网页版**，v1.3.0 桌面版的资源策略限制外部模型下载。手工输入 LaTeX、Tab 补全和公式模板均可在桌面版使用。
+普通 Markdown 编辑、LaTeX 排版和本地文稿管理使用随 EXE 打包的资源。打开平台后台、加载外部图片等操作依赖网络。**截图公式识别请使用联网网页版**，v1.4.0 桌面版的资源策略限制外部模型下载。手工输入 LaTeX、Tab 补全和公式模板均可在桌面版使用。
 
 [返回首页](../README.md) · [写作手册](writing.md)

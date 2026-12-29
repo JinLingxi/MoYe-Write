@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="224" height="144" viewBox="0 0 224 144">
+ <defs><filter id="s" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#342357" flood-opacity=".13"/></filter></defs>
+ <g filter="url(#s)">
+ <g transform="rotate(-10 85 64)">
+ <rect x="29" y="17" width="118" height="91" rx="9" fill="#f6f2fc" stroke="#bcaddd"/>
+ <path d="M29 27q0-10 10-10h98q10 0 10 10v10H29" fill="#ac9acb"/>
+ <circle cx="40" cy="27" r="3.3" fill="#654caa"/><circle cx="51" cy="27" r="3.3" fill="#fffbff"/><circle cx="62" cy="27" r="3.3" fill="#fffbff"/>
+ <path stroke="#bfb2d9" stroke-linecap="round" stroke-width="3" d="M41 49h29m-29 10h46m-46 10h21"/>
+ </g>
+ <g transform="rotate(7 131 84)">
+ <rect x="74" y="34" width="114" height="91" rx="9" fill="#fffdfa" stroke="#d8cfe8"/>
+ <rect x="84" y="44" width="94" height="61" rx="4" fill="#ede7f9"/>
+ <circle cx="105" cy="62" r="9" fill="#f1c387"/>
+ <path d="M84 97l22-21 17 13 27-29 28 28v13q0 4-4 4H88q-4 0-4-4" fill="#baa9e2"/>
+ <path d="M84 98q24-18 46-14t48 14v3q0 4-4 4H88q-4 0-4-4" fill="#7055aa"/>
+ <path d="M117 115h28" stroke="#cec1e6" stroke-width="3" stroke-linecap="round"/>
+ </g></g>
+ <path d="m183 21 7-14m4 23 14-10m-8 20 14-3" fill="none" stroke="#654b9d" stroke-width="4"/>
+ <path d="M8 103q8 35 54 26" stroke="#7558a5" stroke-dasharray="4 6" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+ <path d="m56 122 9 6-5 9" fill="none" stroke="#7558a5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

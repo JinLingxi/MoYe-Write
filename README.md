@@ -4,13 +4,13 @@
 
 <p align="center"><a href="https://github.com/JinLingxi/MoYe-Write/releases">Windows 下载</a>　·　<a href="docs/windows.md">Windows 使用指南</a>　·　<a href="docs/deploy.md">部署网页版</a>　·　<a href="docs/writing.md">写作手册</a>　·　<a href="docs/internals.md">项目结构</a></p>
 
-**v1.3.0 支持存入平台草稿箱和文稿库云同步。** 可以把配图随正文存到知乎、公众号或 B 站专栏草稿，并为文稿库设置同步和备份位置。[查看本次更新](#v130-平台草稿与云同步)
+**v1.4.0 Studio 支持 PDF 对照写作。** 可以边读资料边写 Markdown，把 PDF 选区插入正文，并在素材库里复用题图。[查看本次更新](#v140-studio-对照写作与图片素材库)
 
 ## 在 Windows 上直接写
 
-从 [GitHub Releases](https://github.com/JinLingxi/MoYe-Write/releases) 的 **Assets** 获取 `Moye-Windows-x64-v1.3.0.zip`，完整解压后双击 `Moye-Windows-x64-v1.3.0.exe`。选择《把数学写清楚》，即可边写 LaTeX 边看排版。桌面版需要 WebView2 Runtime。
+从 [GitHub Releases](https://github.com/JinLingxi/MoYe-Write/releases) 的 **Assets** 获取 `MoYe-1.4.0-Studio-Windows-x64.zip`，完整解压后双击 `Moye-Windows-x64-v1.4.0.exe`。选择《把数学写清楚》，即可边写 LaTeX 边看排版。桌面版需要 WebView2 Runtime。
 
-需要存平台草稿、直连 WebDAV 或 OneDrive 时，再双击包内的 `connector/start.cmd` 启动本机助手。[查看连接指南](docs/releases/v1.3.0.md)
+需要存平台草稿、直连 WebDAV 或 OneDrive 时，请安装 Node.js 24，再双击包内的 `connector/start.cmd` 启动本机助手。[查看连接指南](docs/releases/v1.3.0.md)
 
 首次启动若看到「Windows 已保护你的电脑」，可先核对文件来源和本版 SHA-256。下载、校验、首次运行、备份和更新步骤见 [Windows 使用指南](docs/windows.md)。
 
@@ -26,7 +26,7 @@ npm run dev
 
 打开 [本地编辑器](http://127.0.0.1:4173)，选中《把数学写清楚》。在文末另起一行，输入 `当 $\Delta=0$ 时，方程有一个二重实根。`，右侧就会排出判别式 **Δ = 0**。切换预览平台，点对应的复制按钮，就能把排好的正文粘贴到创作后台。
 
-[![墨页 Windows 版的「Markdown 写作速查」。左侧是文稿和大纲，中间编辑 Markdown 和 LaTeX，右侧是含数学公式、代码块和参考链接的公众号预览。](docs/images/editor-workspace-v1.1.png)](docs/images/editor-workspace-v1.1.png)
+[![墨页 v1.4.0 工作区。左侧是文稿与写作日历，中间编辑 Markdown，右侧实时预览。](docs/images/workspace-v140.png)](docs/images/workspace-v140.png)
 
 ## 三种发布格式
 
@@ -36,9 +36,39 @@ npm run dev
 | **知乎** | 简单公式直接写入单元格，如 Δ > 0。遇到分式等复杂公式，单元格显示「式（1）」，完整公式排在表格下方。 |
 | **B 站图文** | 表格逐行展开，保留列名。复杂行内公式和独立公式转为 PNG，可从「发布 → 发布检查与图片包」下载补传。 |
 
-**本机配图**会嵌进剪贴板的富文本。粘贴到知乎或公众号后台后，请核对正文里的图片。遇到缺图，从「发布 → 发布检查与图片包」下载 ZIP，解压后按编号在正文里补传。
+**本机配图**可以随富文本复制。公众号和 B 站优先内嵌 PNG，知乎可选用 GitHub 公开图床。粘贴后请核对正文图片。遇到缺图，从「发布 → 发布检查与图片包」下载 ZIP，解压后按编号补传。
 
 ## 版本更新
+
+### v1.4.0 Studio 对照写作与图片素材库
+
+- **PDF 对照写作**　把[三页示例 PDF](docs/reading-sample.pdf)拖进工作区，沿书签定位例题，边读边写。先在原文放好光标，再点 PDF 工具栏的「截取」，框选后点「插入选区」，即可把题图作为本机 PNG 插入正文。
+- **图片素材库**　从侧栏「素材库」查看当前文稿库的配图。支持批量导入、按图片名或文稿名搜索、收藏、压缩和跨文稿复用。要迁移未插入正文的素材，请在素材库单独导出图片包。
+- **写作日历与番茄钟**　侧栏周历显示有正文修改的日期，底栏「专注」可查看计时。支持自定义专注与休息时长，并按月查看专注记录。
+- **三平台图片传输**　在「发布 → 图床与图片传输」配置知乎用的 GitHub 公开仓库，确认缩略图后可上传 PNG 副本，再复制全文。公开图床只适合可以公开的配图。公众号和 B 站优先将 PNG 内嵌到富文本。
+
+<details>
+<summary>查看 PDF 对照写作、图片素材库、专注和图片上传确认</summary>
+
+**PDF 对照写作**
+
+![左侧阅读 PDF，中间编辑 Markdown，右侧查看排版效果。](docs/images/reading-v140.png)
+
+**图片素材库**
+
+![图片素材库展示本机插图，可按文稿查找并选中插入。](docs/images/media-v140.png)
+
+**写作日历与番茄钟**
+
+![写作日历和专注计时窗口。](docs/images/focus-v140.png)
+
+**图片上传确认**
+
+![复制到知乎前可核对准备上传的图片。](docs/images/transfer-review.png)
+
+</details>
+
+[完整 v1.4.0 更新说明](docs/releases/v1.4.0.md)
 
 ### v1.3.0 平台草稿与云同步
 
@@ -119,7 +149,7 @@ npm run dev
 - **Windows EXE**　草稿和配图保存在当前 Windows 用户的 `%LOCALAPPDATA%\MoyeEditor\Profile`。可在资源管理器地址栏输入此路径打开。见 [Windows 使用指南](docs/windows.md#我的文件保存在哪里)。
 - **本地网页版**　运行 `npm run dev` 后，草稿和配图默认保存在当前浏览器的 `http://127.0.0.1:4173` 站点数据里。请用同一浏览器、配置和访问地址打开原有草稿。
 
-保存单篇及其配图，用「导出 → 文稿和图片」。换设备或在 EXE 和网页版之间迁移时，用「工具包 → 全部文稿备份」导出 ZIP，再到目标端点「导入」。
+保存单篇及其配图，用「导出 → 文稿和图片」。换设备或在 EXE 和网页版之间迁移时，用「导出 → 全部文稿备份」导出 ZIP，再到目标端点「导入」。素材库里还没插入正文的图片可从素材库单独导出。
 
 ## 静态部署
 
@@ -133,4 +163,4 @@ npm run build:static
 
 ---
 
-**墨页 v1.3.0** · JinLingxi · [MIT 许可证](LICENSE) · [第三方组件声明](dist/assets/vendor/)
+**墨页 v1.4.0** · JinLingxi · [MIT 许可证](LICENSE) · [第三方组件声明](dist/assets/vendor/)

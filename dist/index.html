@@ -10,6 +10,8 @@
   <link rel="stylesheet" href="./assets/interface-colors.css">
   <link rel="stylesheet" href="./assets/app.css">
   <link rel="stylesheet" href="./assets/gallery.css">
+  <link rel="stylesheet" href="./assets/studio.css">
+  <link rel="stylesheet" href="./assets/reading.css">
   <script src="./assets/math-config.js"></script>
   <script id="MathJax-script" defer src="./assets/vendor/mathjax/startup.js"></script>
   <script defer src="./assets/vendor/highlight.min.js"></script>
@@ -18,6 +20,8 @@
 </head>
 <body>
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="8"/><path d="M12 10v4l2 1M10 2h4m-2 0v3m6 2 2-2"/></symbol>
+    <symbol id="i-open-book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M5 9l4 .5M5 12l4 .5m6-3 4-.5m-4 3.5 4-.5"/></symbol>
     <symbol id="i-sidebar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol>
     <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8m-8 4h5"/></symbol>
     <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 16V3m-4 4 4-4 4 4M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
@@ -158,11 +162,11 @@ SOFTWARE.
     <header class="appbar">
       <div class="brand-group">
         <button class="icon-button sidebar-toggle" type="button" id="sidebar-toggle" aria-label="切换文稿侧栏" title="切换文稿侧栏" aria-controls="sidebar"><svg class="icon"><use href="#i-sidebar"/></svg></button>
-        <div class="brand"><img src="./assets/moye-dream.png" width="39" height="39" alt=""><span>墨页 MoYe</span></div>
+        <div class="brand"><img src="./assets/moye-dream.png" width="39" height="39" alt=""><span class="brand-letters">墨页 <b>MoYe</b><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 10 2-7m4 11 6-7m-2 13 8-2"/></svg></span></div>
         <div class="header-document"><svg class="icon"><use href="#i-file"/></svg><input id="current-title" aria-label="编辑文稿标题" maxlength="100"></div>
       </div>
       <div class="header-actions">
-        <button class="plain-button file-action desktop-files" type="button" id="import-button" title="导入 Markdown、Word 或本地文稿包"><svg class="icon"><use href="#i-import"/></svg><span>导入</span></button>
+        <button class="plain-button file-action desktop-files" type="button" id="import-button" title="打开 PDF 参考资料，或导入 Markdown、Word 和本地文稿包"><svg class="icon"><use href="#i-import"/></svg><span>导入</span></button>
         <div class="popover-anchor desktop-files">
           <button class="plain-button file-action" type="button" id="export-button" title="导出文稿" aria-expanded="false" aria-controls="export-menu"><svg class="icon"><use href="#i-export"/></svg><span>导出</span></button>
           <div class="popover file-menu" id="export-menu" hidden>
@@ -200,6 +204,8 @@ SOFTWARE.
             <button class="plain-button command-button" type="button" id="view-tools-button" aria-expanded="false" aria-controls="view-tools-menu"><svg class="icon"><use href="#i-eye"/></svg>视图</button>
             <div class="popover command-menu" id="view-tools-menu" role="group" aria-label="视图命令" hidden>
               <div class="command-group" role="group" aria-label="工作区显示">
+                <button type="button" data-action="open-pdf">打开 PDF 对照阅读</button>
+                <button type="button" data-action="writing-focus">写作日历与番茄钟</button>
                 <button type="button" data-action="layout">编辑区与预览区布局</button>
                 <button type="button" data-action="fullscreen">全屏写作</button>
                 <button type="button" data-action="appearance">切换界面明暗</button>
@@ -214,6 +220,7 @@ SOFTWARE.
             <button class="plain-button command-button" type="button" id="publish-tools-button" aria-expanded="false" aria-controls="publish-tools-menu"><svg class="icon"><use href="#i-export"/></svg>发布</button>
             <div class="popover command-menu" id="publish-tools-menu" role="group" aria-label="发布命令" hidden>
               <div class="command-group" role="group" aria-label="通用操作">
+                <button type="button" data-action="image-transfer">图床与图片传输</button>
                 <button type="button" data-action="publish-check">发布检查与图片包</button>
                 <button type="button" data-copy="markdown">复制 Markdown 原文</button>
               </div>
@@ -240,6 +247,7 @@ SOFTWARE.
             <div class="popover command-menu" id="toolkit-menu" role="group" aria-label="工具包命令" hidden>
               <div class="command-group" role="group" aria-label="格式与图片">
                 <button type="button" data-action="convert">HTML 转 Markdown</button>
+                <button type="button" data-action="media">图片素材库</button>
                 <button type="button" data-action="compress-image">本地图片压缩</button>
               </div>
               <div class="command-group" role="group" aria-label="文稿管理">
@@ -269,7 +277,8 @@ SOFTWARE.
           </div>
         </div>
       </div>
-      <input id="file-input" type="file" accept=".md,.markdown,.docx,.txt,.html,.htm,.zip,text/markdown,text/plain,text/html,application/zip" multiple hidden>
+      <input id="file-input" type="file" accept=".pdf,application/pdf,.md,.markdown,.docx,.txt,.html,.htm,.zip,text/markdown,text/plain,text/html,application/zip" multiple hidden>
+      <input id="pdf-input" type="file" accept="application/pdf,.pdf" hidden>
       <input id="image-input" type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml,image/avif,image/bmp" multiple hidden>
     </header>
 
@@ -282,7 +291,9 @@ SOFTWARE.
       <button type="button" class="mobile-shade" id="sidebar-shade" aria-label="关闭文稿侧栏" hidden></button>
       <aside class="sidebar" id="sidebar" aria-label="文稿与大纲">
         <div class="sidebar-body">
-          <button class="new-button" id="new-button" type="button"><svg class="icon"><use href="#i-plus"/></svg>新建文稿</button>
+          <div class="desk-actions"><button class="new-button" id="new-button" type="button"><svg class="icon"><use href="#i-plus"/></svg>新建文稿</button>
+            <button class="new-button" data-action="media" id="media-button" type="button" title="图片素材库" aria-haspopup="dialog"><svg class="icon"><use href="#i-image"/></svg>素材库</button></div>
+          <button type="button" class="plain-button pdf-launch" data-action="open-pdf" title="打开本机 PDF，或拖到工作区"><svg class="icon"><use href="#i-open-book"/></svg>对照阅读 <b>PDF</b><svg class="icon"><use href="#i-plus"/></svg></button>
           <label class="search-box"><svg class="icon"><use href="#i-search"/></svg><input id="search-input" type="search" placeholder="搜索文稿" aria-label="搜索文稿" autocomplete="off"></label>
           <section class="folders-section" aria-labelledby="folders-heading">
             <div class="sidebar-heading">
@@ -303,6 +314,7 @@ SOFTWARE.
             <div class="sidebar-heading"><h2>文档大纲</h2><button id="outline-settings" type="button" class="icon-button" title="大纲设置" aria-label="大纲设置" aria-haspopup="dialog"><svg class="icon"><use href="#i-sliders"/></svg></button></div>
             <nav class="outline" id="outline" aria-label="文档大纲"></nav>
           </div>
+          <section id="writing-card" aria-label="写作日历与专注计时"></section>
         </div>
         <div class="sidebar-footer" role="group" aria-label="界面显示">
           <div class="popover-anchor">
@@ -316,8 +328,10 @@ SOFTWARE.
         </div>
       </aside>
 
+      <section class="reader" id="reader" hidden aria-label="PDF 对照阅读"></section>
       <section class="source-panel" aria-label="Markdown 原文">
         <div class="panel-toolbar format-toolbar" aria-label="Markdown 格式工具">
+          <div class="format-bands">
           <div class="format-row" role="group" aria-label="文字与排版">
             <div class="popover-anchor">
               <button class="tool-button heading-button" type="button" id="heading-button" aria-label="标题级别" title="标题级别" aria-expanded="false" aria-controls="heading-menu"><span class="toolbar-glyph"><b>H</b><svg class="icon"><use href="#i-chevron"/></svg></span><span class="toolbar-label" aria-hidden="true">标题</span></button>
@@ -411,7 +425,7 @@ SOFTWARE.
             <button class="tool-button" type="button" data-format="divider" aria-label="插入分隔线" title="插入分隔线"><span class="toolbar-glyph"><svg class="icon"><use href="#i-divider"/></svg></span><span class="toolbar-label" aria-hidden="true">分隔线</span></button>
           </div>
           <div class="format-row" role="group" aria-label="查找与文稿结构">
-            <button class="tool-button" type="button" id="find-button" data-action="find" aria-label="查找与替换" title="查找与替换（Ctrl+F）" aria-keyshortcuts="Control+F" aria-expanded="false" aria-controls="find-panel"><span class="toolbar-glyph"><svg class="icon"><use href="#i-search"/></svg></span><span class="toolbar-label" aria-hidden="true">查找替换</span></button>
+            <button class="tool-button" type="button" id="find-button" data-action="find" aria-label="查找与替换" title="查找与替换（Ctrl+F）" aria-keyshortcuts="Control+F" aria-expanded="false" aria-controls="find-panel"><span class="toolbar-glyph"><svg class="icon"><use href="#i-search"/></svg></span><span class="toolbar-label" aria-hidden="true">查找<span class="find-extra">替换</span></span></button>
             <span class="toolbar-divider"></span>
             <button class="tool-button" type="button" data-format="task" aria-label="任务列表" title="任务列表"><span class="toolbar-glyph"><svg class="icon"><use href="#i-task"/></svg></span><span class="toolbar-label" aria-hidden="true">任务</span></button>
             <button class="tool-button" type="button" data-format="note" aria-label="插入脚注" title="插入脚注"><span class="toolbar-glyph"><svg class="icon"><use href="#i-note"/></svg></span><span class="toolbar-label" aria-hidden="true">脚注</span></button>
@@ -419,6 +433,7 @@ SOFTWARE.
             <button class="tool-button" type="button" data-format="slides" aria-label="插入横滑图组" title="插入横滑图组"><span class="toolbar-glyph"><svg class="icon"><use href="#i-slides"/></svg></span><span class="toolbar-label" aria-hidden="true">图组</span></button>
             <button class="tool-button" type="button" id="latex-assist-button" aria-label="LaTeX 补全" title="开关 LaTeX 自动补全" aria-pressed="true"><span class="toolbar-glyph"><svg class="icon"><use href="#i-formula"/></svg></span><span class="toolbar-label" aria-hidden="true">LaTeX 补全<span class="latex-toggle-state" id="latex-toggle-state">开</span></span></button>
           </div>
+        </div>
         </div>
         <div class="find-panel" id="find-panel" hidden>
           <div class="find-line">
@@ -480,6 +495,7 @@ SOFTWARE.
 
     <footer class="statusbar">
       <div class="save-status" id="save-status" role="status"><span class="status-dot"></span><span id="save-label">已保存到此浏览器</span></div>
+      <button type="button" id="focus-shortcut" class="plain-button" data-action="writing-focus" title="写作日历与番茄钟"><svg class="icon"><use href="#i-clock"/></svg><span>专注</span></button>
       <div class="status-details">
         <button id="cloud-state" class="status-action" type="button" hidden><svg class="icon"><use href="#i-cloud"/></svg><span></span></button>
         <span id="character-count" title="Markdown 原文字符数"></span>

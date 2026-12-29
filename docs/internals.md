@@ -37,6 +37,24 @@
 bash desktop/build.sh
 ```
 
-产物为 `desktop/build/Moye-Windows-x64-v1.3.0.exe`。构建过程把网页、应用图标、版本信息和 WebView2 Loader 放入单个 PE 文件。用户电脑上的 WebView2 Runtime 单独提供。源码包带有 [Loader 原许可证](../desktop/sdk/WebView2Loader-LICENSE.txt) 和 [网页第三方组件声明](../dist/assets/vendor/)。
+产物为 `desktop/build/Moye-Windows-x64-v1.4.0.exe`。构建过程把网页、应用图标、版本信息和 WebView2 Loader 放入单个 PE 文件。用户电脑上的 WebView2 Runtime 单独提供。源码包带有 [Loader 原许可证](../desktop/sdk/WebView2Loader-LICENSE.txt) 和 [网页第三方组件声明](../dist/assets/vendor/)。
 
 [返回首页](../README.md) · [部署说明](deploy.md) · [发布 Release](release.md)
+
+## 1.4.0 模块和回归检查
+
+- `reader.js` 仅在打开文档后加载 PDF.js。通过本地 File 分段读取大文件。PDF 的页码按指纹保留。框选结果交由现有插图流程处理。
+- `local.js` 和 `media.js` 复用 IndexedDB 的 images 存储。独立导入、别名与收藏按库记录在 history 的独立前缀，正文引用从当前文稿集计算。图片不写入 localStorage。
+- `focus.js` 按文稿库在本机记录写作日期、专注轮次、设置及截止时间。没有正文内容。
+- `transfer.js` 只处理剪贴板副本。GitHub 令牌驻留当前窗口内存，断开图床不会删除仓库文件。
+
+先执行 `npm run build`。Python 安装 Playwright 及 Chromium 后，在源码根目录执行以下命令。可通过 CHROMIUM_PATH 指定浏览器。阅读与素材测试支持通过 MOYE_SITE 指向桌面版 build/web 目录。
+
+```sh
+python scripts/test-media.py
+python scripts/test-reading.py docs/reading-sample.pdf
+python scripts/test-transfer.py
+cd connector
+npm ci --ignore-scripts
+node smoke.mjs
+```

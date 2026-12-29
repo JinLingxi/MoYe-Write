@@ -780,7 +780,7 @@ function formatMath(section, platform, output) {
       }
     }
     if (display) {
-      setStyles(node, { textAlign: "center", margin: "1em 0", maxWidth: "100%", overflow: "auto" });
+      setStyles(node, { textAlign: "center", margin: "1em 0", maxWidth: "100%", overflow: platform === "wechat" && output === "clipboard" ? "visible" : "auto" });
     }
     if (platform === "zhihu" && output === "clipboard") {
       const equation = document.createElement("img");

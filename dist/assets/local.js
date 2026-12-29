@@ -73,14 +73,19 @@ export async function rasterizeSVG(blob) {
   }
 }
 
-export async function saveImage(file, name = file.name || "截图") {
+export async function normalizeImage(file, name = file.name || "截图") {
   const type = pictureExtension[file.type] ? file.type : pictureType[name.split(".").pop().toLowerCase()];
   if (!type || !file.size) throw new Error("Unsupported image");
   let blob = file.slice(0, file.size, type);
   if (type === "image/svg+xml") blob = await rasterizeSVG(blob);
+  return blob;
+}
+
+export async function saveImage(file, name = file.name || "截图") {
+  const blob = await normalizeImage(file, name);
   const id = crypto.randomUUID();
   const dataURL = await readURL(blob);
-  await run("images", "readwrite", (store) => store.put({ id, blob, name }));
+  await run("images", "readwrite", (store) => store.put({ id, blob, name, added: Date.now() }));
   putAssetIntoCache(id, dataURL);
   return { id, name: name.replace(/\.[^.]+$/, "") };
 }
@@ -225,4 +230,34 @@ export function addHistory(id, source, label, manual = false) {
 // Keep stable image IDs when opening a library on a different device.
 export function restoreLibraryImage(id,blob){
   return run("images","readwrite",store=>store.add({id,blob,name:id}));
+}
+
+// Separate keys share the existing DB, so open 1.3 windows need no schema upgrade.
+// Only explicit imports and favourites live here. Article references come from the active library.
+const mediaPrefix = namespace => "media/" + encodeURIComponent(namespace) + "/";
+export function mediaRecords(namespace) {
+  const prefix = mediaPrefix(namespace);
+  return run("history", "readonly", store => store.getAll(IDBKeyRange.bound(prefix, prefix + "\uffff")));
+}
+
+export function rememberMedia(namespace, { id, star, pinned, alias }) {
+  const key = mediaPrefix(namespace) + id;
+  return run("history", "readwrite", store => {
+    if (star || pinned || alias) return store.put({ id, star, pinned, alias }, key);
+    return store.delete(key);
+  });
+}
+
+// Store the index and the original together. The gallery doesn't fill the editor's data URL cache.
+export async function addMedia(namespace, name, blob) {
+  const record = {id:crypto.randomUUID(), blob, name, added:Date.now()};
+  const db = await openDatabase();
+  await new Promise((resolve,reject) => {
+    const tx = db.transaction(["images","history"],"readwrite");
+    tx.oncomplete = resolve;
+    tx.onabort = () => reject(tx.error);
+    tx.objectStore("images").add(record);
+    tx.objectStore("history").put({id:record.id,pinned:true},mediaPrefix(namespace)+record.id);
+  });
+  return record;
 }

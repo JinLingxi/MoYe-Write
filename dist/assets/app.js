@@ -1,3 +1,7 @@
+import { setupReader, isPDF } from "./reader.js";
+import { setupFocus } from "./focus.js";
+import { openMedia } from "./media.js";
+import { imageSettings, imageTransfer } from "./transfer.js";
 import { connectLatexEditor } from "./latex-editor.js";
 import { expandSnippet, formulaEntries, formulaGroups, latexContextAt, readCustomFormulas } from "./latex.js";
 import { highlightColors, normalizeColor, textColors, textStyleEdit, textStylesAt, underlineStyles } from "./text-color.js";
@@ -940,7 +944,7 @@ function updateCount() {
 function onEdit() {
   const doc = activeDoc();
   if (doc.source !== editor.value) addHistory(doc.id, doc.source, draftTitle(doc)).catch(() => {});
-  if(doc.source!==editor.value)doc.modified=Date.now();
+  if (doc.source!==editor.value) { doc.modified=Date.now(); focusDesk.recordEdit(); }
   doc.source = editor.value;
   saveSoon(doc);
   renderSource();
@@ -1050,7 +1054,7 @@ function selectDocument(id, focus = false) {
   }
   if (focus) showSource();
   else if (mobile.matches) changeView("source");
-  if (mobile.matches) toggleSidebar(false);
+  if (mobile.matches || mobileSidebar) toggleSidebar(false);
   if (focus) editor.focus({ preventScroll: true });
 }
 
@@ -1102,7 +1106,7 @@ function renderSettings() {
   workspace.classList.toggle("sidebar-collapsed", collapsed);
   workspace.classList.toggle("sidebar-mobile-open", mobileSidebar);
   $("#sidebar-shade").hidden = !mobileSidebar;
-  $("#sidebar-toggle").setAttribute("aria-expanded", String(mobile.matches ? mobileSidebar : !collapsed));
+  $("#sidebar-toggle").setAttribute("aria-expanded", String(mobile.matches || workspace.classList.contains("reading") ? mobileSidebar : !collapsed));
   $$("[data-width]").filter((node) => node.tagName === "BUTTON").forEach((button) => {
     button.setAttribute("aria-pressed", String(button.dataset.width === width));
   });
@@ -1115,7 +1119,7 @@ function renderSettings() {
 }
 
 function toggleSidebar(force) {
-  if (mobile.matches) {
+  if (mobile.matches || workspace.classList.contains("reading")) {
     mobileSidebar = force ?? !mobileSidebar;
     renderSettings();
   } else if (force === undefined) {
@@ -2026,6 +2030,12 @@ async function copyArticle(platform) {
   }
   const name = publishingPlatforms[platform];
   const { section, text, errors, missingImages } = buildArticle(parsed, state.settings, platform, "clipboard", imageURLs);
+  copying = true;
+  try {
+    const transfer = imageTransfer(section, platform);
+    if (transfer && !(await transfer)) return;
+  } catch { toast("图片处理失败", "请检查图床设置。", "error"); return; }
+  finally { copying = false; }
   const plainText = text;
   let formulaWarning = errors > 0 || (platform !== "zhihu" && mathLoadFailed && hasMath);
   const html = platform === "bilibili" && section.querySelector("svg[aria-label]") ?
@@ -2313,6 +2323,13 @@ async function saveOriginalFile() {
 }
 
 async function importFiles(files) {
+  const pdfs = files.filter(isPDF);
+  if (pdfs.length) {
+    void reader.open(pdfs[0]);
+    if (pdfs.length > 1) toast("已打开第一份 PDF", "一次对照一份资料，点击文件名可更换。");
+    files = files.filter(file => !isPDF(file));
+    if (!files.length) return;
+  }
   const results = await Promise.allSettled(files.map(async (file) => {
     if (/\.zip$/i.test(file.name)) return unpackDrafts(file);
     const name = file.name.replace(/\.[^.]+$/, "");
@@ -2422,7 +2439,7 @@ for (const [key, theme] of Object.entries(codeThemes)) {
 }
 
 function showSource() {
-  if (!mobile.matches && state.settings.layout === "preview") changeSettings({ layout: "split" });
+  if (!mobile.matches && !workspace.classList.contains("reading") && state.settings.layout === "preview") changeSettings({ layout: "split" });
   changeView("source");
 }
 
@@ -2698,6 +2715,31 @@ function tableDialog() {
 async function storeArticleImage(file) {
   const image = await saveImage(file);
   return { ...image, source: localImagePrefix + image.id };
+}
+
+function mediaLibrary() {
+  closePopover();
+  if (mobileSidebar) toggleSidebar(false);
+  const previous = state.active, original = editor.value;
+  const selection = [editor.selectionStart, editor.selectionEnd];
+  openMedia({
+    namespace: STORAGE_KEY, active: previous, icon, downloadBlob,
+    docs: state.docs.map(doc => ({ id: doc.id, title: draftTitle(doc), source: doc.source })),
+    insert(items) {
+      if (state.active !== previous || editor.value !== original) {
+        toast("文稿已变化", "请重新选择插入位置。", "error");
+        return;
+      }
+      const [start, end] = selection;
+      const markdown = items.map(({id, name}) => imageMarkdown({
+        alt: state.settings.pictureNames ? name.replace(/\.[^.]+$/, "") : "", source: localImagePrefix + id
+      })).join("\n\n");
+      const value = blockText(original, start, end, markdown);
+      showSource();
+      replaceSelection(start, end, value, value.length, value.length);
+      toast("已插入 " + items.length + " 张图片", "已复用本机素材，可用撤销取消插入。");
+    }
+  });
 }
 
 function imageDialog() {
@@ -3042,6 +3084,30 @@ function showGuide() {
       "B 站采用主题字色和浅底色。点眼睛预览当前文稿或示例。选颜色后确认应用，原色可还原配色。切到手机宽度检查长公式和表格。",
     ],
     [
+      "open-book",
+      "PDF 对照阅读",
+      "拖进 PDF　或　视图 → 打开 PDF 对照阅读",
+      "拖动分隔线给资料留出更多空间。输入页码后回车，或从目录跳转。点「截取」后框选，确认后把选区作为本地图片插入光标处。PDF 留在本机，关闭阅读栏后恢复原布局。",
+    ],
+    [
+      "clock",
+      "写作日历与番茄钟",
+      "侧栏 → 写作日历　或　底栏 → 专注",
+      "写过正文的日子会标记小圆点。点击日期查看当日完成的专注轮次。专注结束后可手动开始休息。计时记录只保存在当前设备，底栏可随时打开计时器。",
+    ],
+    [
+      "image",
+      "图片素材库",
+      "侧栏 → 素材库　或　工具包 → 图片素材库",
+      "把图片拖进素材库，或按文稿名搜索已有插图。选择缩略图可查看引用、复制单图或压缩为副本。点「插入文稿」放回光标处。未插入的素材仅保存在本机，请用素材库的导出按钮另行备份。",
+    ],
+    [
+      "check",
+      "图床与图片传输",
+      "发布 → 图床与图片传输",
+      "知乎可选用 GitHub 公开仓库，复制前核对缩略图。公众号与 B 站优先内嵌静态 PNG。粘贴后保存草稿并重新打开，检查图片是否保留。",
+    ],
+    [
       "check",
       "复制与检查",
       "知乎　 /　微信公众号　 /　B 站图文",
@@ -3055,6 +3121,8 @@ function showGuide() {
     ],
   ];
   const illustrations = {
+      "图片素材库": ["media", "勾选缩略图左上角，按选择顺序插入。可在右侧查看当前图片。"],
+      "PDF 对照阅读": ["reading", "左侧读资料，中间写 Markdown，右侧核对实时排版。"],
       "云同步": ["cloud", "在云同步中选择存储方式，右上角的问号可打开连接指南。"],
       "存到平台草稿箱": ["draft", "启动本机助手后，在此填写连接码并核对账号。"],
       "选择排版": ["zoom", "在设备按钮左侧调节预览比例。点百分数恢复 100%。"],
@@ -3083,13 +3151,20 @@ function showGuide() {
   };
   showDialog(
     "墨页 · 写作手册",
-    [find, cards, empty, makeElement("small", "", "版本 1.3.0")],
+    [find, cards, empty, makeElement("small", "", "版本 1.4.0")],
     "新建语法示例稿",
     () => addDrafts([makeDraft(sample)]),
     false,
     true,
   );
 }
+
+const focusDesk = setupFocus({namespace:STORAGE_KEY,icon,toast});
+const reader = setupReader({
+  workspace, icon, toast, closePopover, insertImages, showSource,
+  updateLayout() { mobileSidebar=false; renderSettings(); },
+  active:()=>state.active
+});
 
 function runAction(action) {
   closePopover();
@@ -3123,8 +3198,15 @@ function runAction(action) {
     }
     case "article-style": customizeTheme(); break;
     case "external-footnotes": changeSettings({ externalFootnotes: state.settings.externalFootnotes === false }); break;
+    case "open-pdf": reader.pick(); break;
+    case "writing-focus": focusDesk.open(); break;
+    case "media": mediaLibrary(); break;
     case "compress-image": compressImageDialog(); break;
     case "help": showGuide(); break;
+    case "image-transfer": closePopover();
+      updateParsed();
+      imageSettings(buildArticle(parsed,state.settings,"wechat","clipboard",imageURLs).section);
+      break;
     case "publish-check": publishCheck(); break;
     case "zhihu-editor": window.open("https://zhuanlan.zhihu.com/write", "_blank", "noopener,noreferrer"); break;
     case "bilibili-editor": window.open("https://member.bilibili.com/platform/upload/text/edit", "_blank", "noopener,noreferrer"); break;
@@ -3157,7 +3239,7 @@ function runAction(action) {
       openThemeGallery();
       break;
     case "appearance":
-      if (mobile.matches) toggleSidebar(true);
+      if (mobile.matches || workspace.classList.contains("reading")) toggleSidebar(true);
       else if (state.settings.collapsed) toggleSidebar();
       $("#appearance-button").focus({ preventScroll: true });
       $("#appearance-button").click();
@@ -3266,8 +3348,13 @@ try {
   if (saved >= 50 && saved <= 200 && saved % 10 === 0) previewPercent = saved;
 } catch {}
 // Use the unscaled viewport width so magnification preserves the original line breaks.
+let sheetWidth = 0, widthFrame;
 new ResizeObserver(([entry]) => {
-  if (entry.contentRect.width) sheet.style.setProperty("--sheet-width", entry.contentRect.width + "px");
+  const width = entry.contentRect.width;
+  if (!width || width === sheetWidth) return;
+  sheetWidth = width;
+  cancelAnimationFrame(widthFrame);
+  widthFrame = requestAnimationFrame(() => sheet.style.setProperty("--sheet-width", sheetWidth + "px"));
 }).observe(sheet);
 function setPreviewZoom(value, persist) {
   previewPercent = Math.max(50, Math.min(value, 200));
@@ -3349,7 +3436,7 @@ document.addEventListener("pointerdown", (event) => {
   if (openPopover && !openPopover.menu.contains(event.target) && !openPopover.button?.contains(event.target)) closePopover();
 });
 document.addEventListener("keydown", (event) => {
-  if ($("#theme-menu").open) return;
+  if (document.querySelector("dialog[open]:not(#edit-dialog)")) return;
   if (event.key === "Escape" && openPopover) {
     const button = openPopover.button;
     closePopover();
